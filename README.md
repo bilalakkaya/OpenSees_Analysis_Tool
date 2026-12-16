@@ -1,6 +1,8 @@
 # Çerçeve Lab
 
-OpenSeesPy ile doğrusal elastik 3B çubuk analizi. Aynı model JSON'u masaüstünde ve komut satırında çalışır. SAP2000 gerekmez. Kaynak deposu; kullanıcı modeli, hazır EXE veya üçüncü taraf çalışma zamanı içermez.
+**Linear structural analysis and automation with OpenSeesPy.**
+
+Deneysel bir doğrusal elastik 3B çubuk analiz prototipi. Aynı model JSON'u masaüstünde ve komut satırında çalışır. SAP2000 gerekmez. Kaynak deposu; kullanıcı modeli, hazır EXE veya üçüncü taraf çalışma zamanı içermez.
 
 ## Windows geliştirici başlangıcı
 
@@ -13,4 +15,8 @@ OpenSeesPy ile doğrusal elastik 3B çubuk analizi. Aynı model JSON'u masaüst�
 
 Yerel önizleme: http://127.0.0.1:8765. Masaüstü derlemesi ve üçüncü taraf koşulları: [Windows notu](docs/BUILD-WINDOWS.md).
 
-3 m sentetik konsolda −10 kN uç kuvveti, −4,5 mm uç deplasmanı ve tabanda yerel My +30 kNm beklenir. Hesap birimleri kN–m; sonuç gösteriminde mm/MPa ayrı etiketlenir. Bu sürüm kabuk/CLT, spektrum, yönetmelik kontrolü ve doğrusal olmayan analiz içermez; mühendislik onayı değildir.
+3 m sentetik konsolda −10 kN uç kuvveti, −4,5 mm uç deplasmanı ve tabanda yerel My +30 kNm beklenir. Hesap birimleri kN–m; sonuç gösteriminde mm/MPa ayrı etiketlenir. Bu sürüm kabuk/CLT, spektrum, yönetmelik kontrolü ve doğrusal olmayan analiz içermez; nihai tasarım veya tasarım onayı için kullanılmaz.
+
+## Lisans
+
+Bu deponun özgün kaynak kodu ve belgeleri [MIT](LICENSE) lisansındadır. OpenSees, OpenSeesPy, Python ve Microsoft WebView2 kendi lisanslarına tabidir; bu bağımlılıkların ikilileri ve hazır uygulama paketleri bu depoya dahil değildir.
