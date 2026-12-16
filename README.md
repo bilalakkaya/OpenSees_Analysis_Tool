@@ -1,8 +1,10 @@
-# Çerçeve Lab
+# OpenSees Analysis Tool
 
 **Linear structural analysis and automation with OpenSeesPy.**
 
 Deneysel bir doğrusal elastik 3B çubuk analiz prototipi. Aynı model JSON'u masaüstünde ve komut satırında çalışır. SAP2000 gerekmez. Kaynak deposu; kullanıcı modeli, hazır EXE veya üçüncü taraf çalışma zamanı içermez.
+
+Güncel kaynak ve geliştirme geçmişi: [GitHub](https://github.com/bilalakkaya/OpenSees_Analysis_Tool).
 
 ## Windows geliştirici başlangıcı
 

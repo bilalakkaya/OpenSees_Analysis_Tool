@@ -7,7 +7,7 @@ from modelio import resolve
 
 
 def main():
-    p = argparse.ArgumentParser(description="Cerceve Lab batch linear static solver")
+    p = argparse.ArgumentParser(description="OpenSees Analysis Tool - batch linear static solver")
     p.add_argument("model", type=Path)
     p.add_argument("output", type=Path)
     ns = p.parse_args()

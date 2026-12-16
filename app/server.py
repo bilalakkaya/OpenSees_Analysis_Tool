@@ -15,7 +15,7 @@ def page(data):
     return (ROOT/'ui.html').read_text(encoding='utf-8').replace('__MODEL__',json.dumps(data,ensure_ascii=False,allow_nan=False).replace('<','\\u003c'))
 
 def main():
-    p=argparse.ArgumentParser(description='Çerçeve Lab (yalnızca yerel erişim)')
+    p=argparse.ArgumentParser(description='OpenSees Analysis Tool (yalnızca yerel erişim)')
     p.add_argument('--port',type=int,default=8765)
     p.add_argument('--open',action='store_true')
     p.add_argument('--export-preview',action='store_true')
@@ -62,7 +62,7 @@ def main():
                 self.send(400,json.dumps({'error':str(e)},ensure_ascii=False),'application/json')
     server=HTTPServer((host,a.port),Handler)
     url=f'http://{host}:{a.port}/'
-    print('Çerçeve Lab:',url,flush=True)
+    print('OpenSees Analysis Tool:',url,flush=True)
     if a.open: threading.Timer(.4,webbrowser.open,args=(url,)).start()
     try: server.serve_forever()
     except KeyboardInterrupt: pass

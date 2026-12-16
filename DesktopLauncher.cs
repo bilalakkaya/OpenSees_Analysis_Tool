@@ -21,11 +21,11 @@ sealed class Desk : Form {
 
  Desk(bool pilot) {
   test=pilot;log=Path.Combine(root,"DESKTOP-SMOKE.txt");
-  Text="Cerceve Lab | v0.5.1";
+  Text="OpenSees Analysis Tool | v0.5.1";
   MinimumSize=new Size(870,590);
   Size=new Size(1260,840); StartPosition=FormStartPosition.CenterScreen;
   if(test) { ShowInTaskbar=false; Opacity=0; }
-  splash.Text="Cerceve Lab hazirlaniyor...";splash.Dock=DockStyle.Fill;textAlign();
+  splash.Text="OpenSees Analysis Tool hazırlanıyor…";splash.Dock=DockStyle.Fill;textAlign();
   view.Dock=DockStyle.Fill;
   Controls.Add(view);Controls.Add(splash);
   Shown+=async (s,e)=>await StartAsync();
@@ -79,7 +79,7 @@ sealed class Desk : Form {
    if(test)await SelfTest(core,wv);
   }catch(Exception ex) {
    if(test){File.WriteAllText(log,"FAIL: "+ex.ToString(),new UTF8Encoding(false));Environment.ExitCode=2;Close();}
-   else {StopEngine();MessageBox.Show(this,ex.Message,"Cerceve Lab acilamadi",MessageBoxButtons.OK,MessageBoxIcon.Error);Close();}
+   else {StopEngine();MessageBox.Show(this,ex.Message,"OpenSees Analysis Tool açılamadı",MessageBoxButtons.OK,MessageBoxIcon.Error);Close();}
   }
  }
  async Task<string> WaitReady() {

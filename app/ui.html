@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Çerçeve Lab · OpenSeesPy</title><style>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OpenSees Analysis Tool</title><style>
 :root{color-scheme:light;--bg:#e8e8e8;--panel:#efefef;--border:#a7a7a7;--text:#1c2024;--dim:#464e55;--cyan:#154883;--orange:#8c3700}*{box-sizing:border-box}
 body{margin:0;background:#e7e7e7;color:var(--text);font:12px "Segoe UI",Arial,sans-serif}main{height:100dvh;display:flex;flex-direction:column;min-width:650px}h2{font-size:12px;margin:0 0 7px}p{margin:0}button,select,input{font:inherit}button,select,input[type=number]{color:inherit;background:#fafafa;border:1px solid #9fa6af;border-radius:1px;padding:3px 6px}button{cursor:pointer}button:hover{background:#d7e6f8;border-color:#5481b0}button:disabled{opacity:.55}
 .menu{z-index:9;display:flex;position:relative;gap:1px;background:#f2f2f2;border-bottom:1px solid #b8b8b8;padding:2px 4px}.menu summary{padding:4px 9px;list-style:none;cursor:pointer}.menu summary:hover,.menu details[open] summary{background:#d7e6f8}.menu details{position:relative}.menu details>div{position:absolute;min-width:220px;padding:3px;background:#f6f6f6;border:1px solid #999;box-shadow:2px 3px 6px #0003;display:grid}.menu button{text-align:left;background:none;border:1px solid transparent;padding:5px}.menu button:hover{background:#d7e6f8;border-color:#9fb9d8}
@@ -258,7 +258,7 @@ function csv(){
  for(const [id,v] of Object.entries(data.u))arr.push([chosen,'U_m_rad',id,'',...v.map(f)]);
  for(const [id,v] of Object.entries(data.r))arr.push([chosen,'R_kN_kNm',id,'',...v.map(f)]);
  for(const [id,ls] of Object.entries(data.sections||{}))for(const p of ls){arr.push([chosen,'section_kN_kNm',id,f(p.x)+p.side,...p.v.map(f)]);if(p.sigma.length)arr.push([chosen,'sigma_MPa',id,f(p.x)+p.side,f(Math.min(...p.sigma)),f(Math.max(...p.sigma))]);}
- download('CerceveLab-sonuclar.csv','\uFEFF'+arr.map(r=>r.join(sep)).join('\r\n'),'text/csv;charset=utf-8');
+ download('OpenSees-Analysis-Tool-sonuclar.csv','\uFEFF'+arr.map(r=>r.join(sep)).join('\r\n'),'text/csv;charset=utf-8');
 }
 
 const forceNames=['N','Vy','Vz','T','My','Mz','σx min','σx maks'];
@@ -382,7 +382,7 @@ document.querySelectorAll('[data-grid]').forEach(b=>{b.disabled=!real;b.onclick=
 document.querySelectorAll('[data-command]').forEach(b=>b.onclick=async()=>{b.closest('details').open=false;try{switch(b.dataset.command){
  case 'new':blankDraft();break;
  case 'open':if(real)$('file').click();break;
- case 'save':download('CerceveLab-model.json',JSON.stringify(draft,null,2),'application/json');break;
+ case 'save':download('OpenSees-Analysis-Tool-model.json',JSON.stringify(draft,null,2),'application/json');break;
  case 'run':if(real)$('run').click();break;
  case 'csv':csv();break;
  case 'reset':if(!drawMode)$('reset').click();break;
