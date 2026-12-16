@@ -46,3 +46,11 @@ v0.5.4: Görüntüle → Tema → Açık, Siyah veya Sepya. Siyah çalışma ala
 tam siyahtır; pozitif/negatif diyagramlar renk ve çizgiyle ayrılır.
 Tema Windows kullanıcı profilinde saklanır, model JSON'una yazılmaz ve
 analiz değerlerini değiştirmez.
+
+v0.5.4 (birleşik): Görüntüle → Tema altında Açık, Siyah ve Sepya.
+Ctrl+Z model değişikliğini geri alır; Ctrl+Y geri alınanı yeniden uygular.
+Tanımla menüsündeki Malzemeler ve Kesitler ayrı alanlarla düzenlenir.
+Yardım → Güncellemeleri kontrol et, yalnız tıklayınca GitHub listesini okur.
+Doğrulanabilen yeni bir sürüm varsa uygulama modeli ayrı bir JSON'a kaydettirir,
+sonra onayla indirir ve eski sürümü koruyarak yeni klasöre açar.
+Yeni EXE otomatik çalışmaz. GitHub dosya özeti bulunmazsa uygulama kurmaz.
