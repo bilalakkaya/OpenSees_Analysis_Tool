@@ -20,3 +20,14 @@ Windows yerel kontrolü: 3 m, iki çubuklu kirişin uçlarına birlikte
 ankastre atandı. Ortadaki −10 kN yükte merkez deplasmanı −0,0703125 mm,
 her desteğin düşey reaksiyonu +5 kN; analitik sonuçla eşleşti. Bu bir
 sentetik regresyon testidir, proje onayı değildir.
+
+## Model geçmişi ve tanımlar
+
+Ctrl+Z model düzenlemesini geri alır; Ctrl+Y yineler. Yeni düzenleme ileri alma
+geçmişini sıfırlar. Program açık bir metin kutusunun yerel geri/yineleme
+kısayollarını model işlemi olarak yakalamaz. Toplu mesnet ve yükler bir işlemdir.
+
+Tanımla → Malzemeler / Kesitler: önce listeden tanımı seçin, ardından Yeni ekle,
+Düzenle veya Kopyala. Birimler alan etiketlerindedir. Mevcut tanım adı doğrudan
+değiştirilemez; yeni bir ad için kopyalayın ve çubuk atamasını ayrıca yapın.
+Bu pencerelerde hazır profil kataloğu veya CLT tanımı yoktur.

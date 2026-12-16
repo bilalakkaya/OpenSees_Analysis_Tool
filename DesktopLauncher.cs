@@ -331,6 +331,42 @@ sealed class Desk : Form {
   if(ReadTheme(ThemePath())!="sepia")throw new Exception("Theme was not stored in the native preference file.");
  }
 
+ async Task DefinitionsRedoSmoke(CoreWebView2 core) {
+  await core.ExecuteScriptAsync(@"(async()=>{
+   await solveCandidate(structuredClone(initial.source),{});
+   clearHistory(); window.definitionBaseline=JSON.stringify(solved.results);window.definitionFixture=true;
+  })()");
+  for(int i=0;i<100;i++){if(await core.ExecuteScriptAsync("window.definitionFixture===true")=="true")break;await Task.Delay(55);}
+  await AssertJs(core,"window.definitionFixture===true","definition test fixture ready");
+  await ClickElement(core,"'.menu details:nth-of-type(2) summary'");
+  await ClickElement(core,"'[data-grid=materials]'");
+  await ClickElement(core,"'#definitionCopy'");
+  await core.ExecuteScriptAsync("document.querySelector('#definition-name').value='QA Material Copy'");
+  await ClickElement(core,"'#definitionApply'");
+  await AssertJs(core,"Object.hasOwn(draft.materials,'QA Material Copy') && dirty","material copy preserves and extends map");
+  await ClickElement(core,"'#definitionEdit'");
+  await AssertJs(core,"document.querySelector('#definition-name').readOnly && document.querySelector('#definition-E').value.length>0","existing name protected");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent","{\"type\":\"keyDown\",\"key\":\"y\",\"modifiers\":2,\"windowsVirtualKeyCode\":89}");
+  await AssertJs(core,"Object.hasOwn(draft.materials,'QA Material Copy') && document.querySelector('#definitionEditor').open","text input protected from model redo");
+  await ClickElement(core,"'#definitionCancel'");await ClickElement(core,"'#definitionCancel'");
+  await ClickElement(core,"'#undoTool'");
+  await AssertJs(core,"!Object.hasOwn(draft.materials,'QA Material Copy') && !document.querySelector('#redoTool').disabled","atomic definition undo");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent","{\"type\":\"keyDown\",\"key\":\"y\",\"modifiers\":2,\"windowsVirtualKeyCode\":89}");
+  await AssertJs(core,"Object.hasOwn(draft.materials,'QA Material Copy') && document.querySelector('#redoTool').disabled","native Ctrl+Y restores entire definition");
+  await ClickElement(core,"'#undoTool'");
+  await ClickElement(core,"'.menu details:nth-of-type(2) summary'");
+  await ClickElement(core,"'[data-grid=sections]'");
+  await ClickElement(core,"'#definitionCopy'");
+  await core.ExecuteScriptAsync("document.querySelector('#definition-name').value='QA Section Copy';document.querySelector('#definition-A').value='-1'");
+  await ClickElement(core,"'#definitionApply'");
+  await AssertJs(core,"!Object.hasOwn(draft.sections,'QA Section Copy') && document.querySelector('#definitionError').textContent.includes('pozitif')","negative section area rejected");
+  await core.ExecuteScriptAsync("document.querySelector('#definition-A').value=Object.values(draft.sections)[0].A");
+  await ClickElement(core,"'#definitionApply'");await ClickElement(core,"'#definitionCancel'");
+  await AssertJs(core,"Object.hasOwn(draft.sections,'QA Section Copy') && document.querySelector('#redoTool').disabled","new section edit invalidates redo");
+  await core.ExecuteScriptAsync("(async()=>{await solveCandidate(structuredClone(draft),{});window.definitionSolved=true})()");
+  for(int i=0;i<100;i++){if(await core.ExecuteScriptAsync("window.definitionSolved===true")=="true")break;await Task.Delay(55);}
+  await AssertJs(core,"window.definitionSolved===true && window.definitionBaseline===JSON.stringify(solved.results)","unused definition leaves solved forces and displacements identical");
+ }
  async Task LoadDialogsSmoke(CoreWebView2 core) {
   await core.ExecuteScriptAsync(@"(()=>{
    (async()=>{const xyz=[[0,0,0],[3,0,0],[0,3,0],[3,7,12]],m={
@@ -374,6 +410,10 @@ sealed class Desk : Form {
   await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent","{\"type\":\"keyDown\",\"key\":\"z\",\"modifiers\":2,\"windowsVirtualKeyCode\":90}");
   await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent","{\"type\":\"keyUp\",\"key\":\"z\",\"modifiers\":2,\"windowsVirtualKeyCode\":90}");
   await AssertJs(core,"draft.memberloads.G.length===3 && draft.memberloads.H.length===1","native Ctrl+Z restores scoped assignment");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent","{\"type\":\"keyDown\",\"key\":\"y\",\"modifiers\":2,\"windowsVirtualKeyCode\":89}");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent","{\"type\":\"keyUp\",\"key\":\"y\",\"modifiers\":2,\"windowsVirtualKeyCode\":89}");
+  await AssertJs(core,"draft.memberloads.G.length===2 && draft.memberloads.H.length===1","native Ctrl+Y reapplies exact group operation");
+  await ClickElement(core,"'#undoTool'");
   await core.ExecuteScriptAsync("document.querySelector('#run').click()");
   for(int i=0;i<100;i++){if(await core.ExecuteScriptAsync("!document.querySelector('#run').disabled")=="true")break;await Task.Delay(55);}
   await AssertJs(core,"!dirty && [solved.results.G.r[1][2]-18,solved.results.G.r[1][1]+5,solved.results.G.r[1][4]+27,solved.results.G.r[1][5]+3.75,solved.results.G.r[3][2]-52,solved.results.G.r[3][3]-104,solved.results.G.r[3][4]+78,solved.results.H.r[3][2]-26,solved.results.H.r[1][2]].every(x=>Math.abs(x)<1e-8)","native horizontal/skew vertical/local equilibrium and true span loads");
@@ -406,13 +446,22 @@ sealed class Desk : Form {
   await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent","{\"type\":\"keyDown\",\"key\":\"z\",\"modifiers\":2,\"windowsVirtualKeyCode\":90}");
   await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent","{\"type\":\"keyUp\",\"key\":\"z\",\"modifiers\":2,\"windowsVirtualKeyCode\":90}");
   await AssertJs(core,"draft.nodes.every(n=>n.fixity.every(x=>!x)) && nodeSelection.size===2","native Ctrl+Z undoes whole support group atomically");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent","{\"type\":\"keyDown\",\"key\":\"y\",\"modifiers\":2,\"windowsVirtualKeyCode\":89}");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent","{\"type\":\"keyUp\",\"key\":\"y\",\"modifiers\":2,\"windowsVirtualKeyCode\":89}");
+  await AssertJs(core,"draft.nodes[0].fixity.every(Boolean) && draft.nodes[2].fixity.every(Boolean) && draft.nodes[1].fixity.every(x=>!x)","native Ctrl+Y reapplies exact group operation");
+  await ClickElement(core,"'#undoTool'");
   await core.ExecuteScriptAsync(@"(()=>{
     document.querySelector('#supportTool').click();document.querySelector('#supportFixed').click();document.querySelector('#supportApply').click();
     const e=k=>document.querySelector('button[data-grid='+k+']').click();
     const cells=()=>[...document.querySelectorAll('#edTable tbody tr')].map(r=>[...r.querySelectorAll('input')]);
     const apply=()=>document.querySelector('#apply').click();
-    e('materials');cells()[0][1].value='200000000';cells()[0][2].value='76923000';apply();
-    e('sections');const s=cells().find(r=>r[0].value===draft.members[0].section);s[1].value='.01';s[2].value='.0001';s[3].value='.0001';s[4].value='.00025';apply();
+    const define=(k,name,vals)=>{
+     e(k);document.querySelector('#definitionList').value=name;document.querySelector('#definitionEdit').click();
+     for(const [id,v] of Object.entries(vals))document.querySelector('#definition-'+id).value=v;
+     document.querySelector('#definitionApply').click();document.querySelector('#definitionCancel').click();
+    };
+    define('materials',draft.members[0].material,{E:'200000000',G:'76923000'});
+    define('sections',draft.members[0].section,{A:'.01',Iy:'.0001',Iz:'.0001',J:'.00025'});
     e('nodal');document.querySelector('#addRow').click();const l=cells()[0];['G','2','0','0','-10','0','0','0'].forEach((x,i)=>l[i].value=x);apply();
     document.querySelector('#run').click();
   })()");
@@ -441,8 +490,13 @@ sealed class Desk : Form {
     const apply=()=>document.querySelector('#apply').click();
     e('members');document.querySelectorAll('#edTable tbody tr')[1].querySelector('button').click();apply();
     e('nodes');document.querySelectorAll('#edTable tbody tr')[2].querySelector('button').click();cells()[0][4].value='111111';apply();
-    e('materials');cells()[0][1].value='200000000';cells()[0][2].value='76923000';apply();
-    e('sections');const s=cells().find(r=>r[0].value===draft.members[0].section);s[1].value='.01';s[2].value='.0001';s[3].value='.0001';s[4].value='.00025';apply();
+    const define=(k,name,vals)=>{
+     e(k);document.querySelector('#definitionList').value=name;document.querySelector('#definitionEdit').click();
+     for(const [id,v] of Object.entries(vals))document.querySelector('#definition-'+id).value=v;
+     document.querySelector('#definitionApply').click();document.querySelector('#definitionCancel').click();
+    };
+    define('materials',draft.members[0].material,{E:'200000000',G:'76923000'});
+    define('sections',draft.members[0].section,{A:'.01',Iy:'.0001',Iz:'.0001',J:'.00025'});
     e('nodal');document.querySelector('#addRow').click();const l=cells()[0];['G','2','0','0','-10','0','0','0'].forEach((x,i)=>l[i].value=x);apply();
     document.querySelector('#run').click();
   })()");
@@ -534,8 +588,9 @@ sealed class Desk : Form {
    for(int j=0;j<50&&qaUpdateRequests==0;j++)await Task.Delay(40);
    if(qaUpdateRequests!=1)throw new Exception("Native Help menu did not deliver one explicit update request.");
 
+    await DefinitionsRedoSmoke(core);
     using(var evidence=File.Create(Path.Combine(root,"VIEWPORT.png")))await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,evidence);
-    File.WriteAllText(log,"PASS: real embedded WebView2 "+wv+"; app window, six menu groups, opt-in Help event (no network in test), 3D canvas, node edit, stale indicator and actual re-solve, real custom cantilever JSON import, in-model My +/-30 kNm and Vz +10 kN / local axes, wheel zoom, orbit and collapsed optional details. Trusted viewport mouse clicks, Escape, degenerate/duplicate reject, XY and XZ existing-node snap, assigned material/support/load, drawn model -4.5 mm / +30 kNm. Scene-select/Delete, protects editing, clears orphan loads and stale results, diagnostic dialog on failure, Ctrl+Z restores and exact re-solve. Esc exits idle drawing, additive Ctrl/Shift joints and Shift-drag box, protected UI input, group supports and atomic undo, exact fixed-fixed verification. Multi-frame uniform/point load dialogs, Gravity signs, scoped add/replace/remove/undo and 3D equilibrium verified. Native light/black/sepia menu, true black, persisted sepia, identical result hashes. No external browser tab.\r\n",new UTF8Encoding(false));
+    File.WriteAllText(log,"PASS: real embedded WebView2 "+wv+"; app window, six menu groups, opt-in Help event (no network in test), 3D canvas, node edit, stale indicator and actual re-solve, real custom cantilever JSON import, in-model My +/-30 kNm and Vz +10 kN / local axes, wheel zoom, orbit and collapsed optional details. Trusted viewport mouse clicks, Escape, degenerate/duplicate reject, XY and XZ existing-node snap, assigned material/support/load, drawn model -4.5 mm / +30 kNm. Scene-select/Delete, protects editing, clears orphan loads and stale results, diagnostic dialog on failure, Ctrl+Z restores and exact re-solve. Esc exits idle drawing, additive Ctrl/Shift joints and Shift-drag box, protected UI input, group supports and atomic undo, exact fixed-fixed verification. Multi-frame uniform/point load dialogs, Gravity signs, scoped add/replace/remove/undo and 3D equilibrium verified. Native light/black/sepia menu, true black, persisted sepia, identical result hashes. Native Ctrl+Y restores group load/support operations; material and section dialogs preserve IDs, validate definitions, and preserve expected solve results. No external browser tab.\r\n",new UTF8Encoding(false));
     Close();return;
    }
    if(status.Contains("FAIL"))throw new Exception(status);
