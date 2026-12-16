@@ -26,9 +26,11 @@ def solve_model(model, multipliers=None):
         raise ValueError('Yük çarpanları −100 ile 100 arasında olmalı.')
     nodes={x['id']:x for x in model['nodes']}
     tags=sorted(nodes)
+    shells={x['id']:x for x in model.get('shells',[])}
     fixed=[tag for tag in tags if any(nodes[tag].get('fixity',[nodes[tag]['fixed']]*6))]
     rows={}
-    def run(loads, memberloads):
+    def run(loads, memberloads, shellloads):
+        loads=nodal_loads(loads,shellloads,shells,nodes)
         ops.wipe()
         ops.model('basic','-ndm',3,'-ndf',6)
         for tag in tags:
@@ -43,6 +45,7 @@ def solve_model(model, multipliers=None):
             ref=m.get('vecxz') or ([0,1,0] if math.hypot(*d[:2])<.05*math.hypot(*d) else [0,0,1])
             ops.geomTransf('Linear',m['id'],*ref)
             ops.element('elasticBeamColumn',m['id'],m['i'],m['j'],m['A'],m.get('E',model['E']),m.get('G',model['G']),m['J'],m['Iy'],m['Iz'],m['id'])
+        add_elements(ops,shells)
         ops.timeSeries('Linear',1)
         ops.pattern('Plain',1,1)
         for tag,load in loads.items(): ops.load(int(tag),*load)
@@ -67,7 +70,7 @@ def solve_model(model, multipliers=None):
     try:
         for name,loads in model['cases'].items():
             a=multipliers.get(name,1)
-            rows[name]=run(scaled(loads,a),scale_member(model.get('memberloads',{}).get(name,[]),a))
+            rows[name]=run(scaled(loads,a),scale_member(model.get('memberloads',{}).get(name,[]),a),scale_member(model.get('shellloads',{}).get(name,[]),a))
         for name,cf in model['combos'].items():
             rows[name]={'memberloads':[v for k,a in cf.items() for v in scale_member(rows[k]['memberloads'],a)]}
             for part in ('u','r','f','loads'):
@@ -133,6 +136,95 @@ def sections(model,row,nodes):
             records.append({'x':x,'side':side,'v':[N,Vy,Vz,T,My,Mz],'sigma':pts})
         out[n]=records
     return out
+
+# Planar isotropic MITC4 shells and global loads in kN per actual m².
+def dot(a,b):
+    return sum(x*y for x,y in zip(a,b))
+
+
+def shell_geometry(p):
+    u=sub(p[1],p[0])
+    norm=cross(u,sub(p[2],p[0]))
+    scale=max(math.hypot(*sub(a,b)) for a in p for b in p)
+    mag=math.hypot(*norm)
+    if scale<1e-8 or mag<1e-10*scale**2:
+        raise ValueError('Kabuk: gecersiz veya sifir alanli dortgen.')
+    z=[a/mag for a in norm]
+    if abs(dot(sub(p[3],p[0]),z))>1e-7*scale:
+        raise ValueError('Kabuk: dugumler ayni duzlemde olmali.')
+    for i in range(4):
+        if dot(cross(sub(p[(i+1)%4],p[i]),sub(p[(i+2)%4],p[(i+1)%4])),z)<=1e-10*scale**2:
+            raise ValueError('Kabuk: dugumler disbukey kenar sirasinda olmali.')
+    x=[a/math.hypot(*u) for a in u]
+    return [x,cross(z,x),z]
+
+
+def resolve_shells(raw,nodes,mats,members,idn,pos,obj):
+    shells={}
+    for row in obj(raw,list,2000):
+        if not isinstance(row,dict) or set(row)!={'id','nodes','material','thickness'}:
+            raise ValueError('Kabuk: id, nodes, material ve thickness gerekli.')
+        tag=idn(row['id'])
+        ns=[idn(x) for x in obj(row['nodes'],list,4)]
+        if tag in shells or tag in members or len(ns)!=4 or len(set(ns))!=4 or any(n not in nodes for n in ns):
+            raise ValueError('Kabuk: tekrarli eleman veya dort gecerli dugum yok.')
+        m=mats.get(row['material'])
+        if m is None:
+            raise ValueError('Kabuk: malzeme bulunamadi.')
+        nu=m['E']/(2*m['G'])-1
+        if not -1<nu<.5:
+            raise ValueError('Kabuk: E ve G izotrop malzemede -1 < nu < 0.5 saglamali.')
+        xyz=[nodes[n]['xyz'] for n in ns]
+        shells[tag]=dict(id=tag,nodes=ns,material=row['material'],thickness=pos(row['thickness']),
+                         E=m['E'],nu=nu,axes=shell_geometry(xyz))
+    return shells
+
+
+def resolve_loads(raw,cases,shells,idn,obj,vect):
+    loads={}
+    for case,rows in obj(raw,dict,25).items():
+        if case not in cases:
+            raise ValueError('Kabuk yuku: durum bulunamadi.')
+        loads[case]=[]
+        for row in obj(rows,list,3000):
+            if not isinstance(row,dict) or set(row)!={'id','v'} or idn(row['id']) not in shells:
+                raise ValueError('Kabuk yuku: gecersiz eleman.')
+            loads[case].append(dict(id=row['id'],v=vect(row['v'],3)))
+    return loads
+
+
+def shell_weights(p):
+    """Exact integral of each bilinear shape function over a planar quad."""
+    signs=((-1,-1),(1,-1),(1,1),(-1,1))
+    result=[0.]*4
+    g=1/math.sqrt(3)
+    for r in (-g,g):
+        for s in (-g,g):
+            dr=[sum(a*(1+b*s)*q[k]/4 for (a,b),q in zip(signs,p)) for k in range(3)]
+            ds=[sum(b*(1+a*r)*q[k]/4 for (a,b),q in zip(signs,p)) for k in range(3)]
+            jac=math.hypot(*cross(dr,ds))
+            for i,(a,b) in enumerate(signs):
+                result[i]+=jac*(1+a*r)*(1+b*s)/4
+    return result
+
+
+def add_elements(ops,shells):
+    for s in shells.values():
+        tag=s['id']
+        ops.section('ElasticMembranePlateSection',tag,s['E'],s['nu'],s['thickness'],0.)
+        ops.element('ShellMITC4',tag,*s['nodes'],tag)
+
+
+def nodal_loads(existing,surface,shells,nodes):
+    out={str(k):list(v) for k,v in existing.items()}
+    for row in surface:
+        ns=shells[row['id']]['nodes']
+        for n,w in zip(ns,shell_weights([nodes[n]['xyz'] for n in ns])):
+            vec=out.setdefault(str(n),[0.]*6)
+            for i,q in enumerate(row['v']):
+                vec[i]+=w*q
+    return out
+
 
 def verify():
     E,I,F,L=200e6,.0001,10,3
