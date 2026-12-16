@@ -310,6 +310,41 @@ function openDefinitions(k){
  $('definitionHint').textContent=k==='materials'?'Lineer elastik özellikler · 200 GPa = 200 000 000 kN/m².':'Genel kesit · Yerel y ve z eksenleri hakkında giriş yapın. Lifler isteğe bağlıdır.';
  definitionsList();$('definitionEditor').showModal();
 }
+$('drawSec').addEventListener('change',()=>{
+ const preferred=draft.sections[$('drawSec').value]?.material;
+ if(preferred&&Object.hasOwn(draft.materials,preferred))$('drawMat').value=preferred;
+});
+function rectangularProperties(width,depth){
+ const b=width/1000,h=depth/1000,a=Math.max(b,h),t=Math.min(b,h);
+ if(!(b>0&&h>0))throw Error('Genislik ve derinlik pozitif olmalidir.');
+ let sum=0;
+ for(let n=1;n<160;n+=2)sum+=Math.tanh(n*Math.PI*a/(2*t))/n**5;
+ const result={A:b*h,Iy:b*h**3/12,Iz:h*b**3/12,J:a*t**3/3*(1-192*t/(Math.PI**5*a)*sum),
+  corners:[[-b/2,-h/2],[b/2,-h/2],[b/2,h/2],[-b/2,h/2]]};
+ if(['A','Iy','Iz','J'].some(k=>!Number.isFinite(result[k])||result[k]<=1e-14||result[k]>1e12))
+  throw Error('Kesit olculeri hesap sinirlari disinda.');
+ return result;
+}
+function rectangularForm(data,field){
+ const width=field('width','Genislik, yerel y / 2 (mm)',data.width??''),depth=field('depth','Derinlik, yerel z / 3 (mm)',data.depth??'');
+ const materialLabel=document.createElement('label'),material=document.createElement('select');
+ material.id='definition-material';
+ material.append(new Option('Malzeme secin',''),...Object.keys(draft.materials).map(k=>new Option(k,k)));
+ material.value=Object.hasOwn(draft.materials,data.material)?data.material:(Object.keys(draft.materials)[0]||'');
+ materialLabel.append('Malzeme ',material);
+ const preview=document.createElement('div'),props=document.createElement('output');
+ props.setAttribute('aria-live','polite');
+ const update=()=>{
+  const b=Number($('definition-width').value),h=Number($('definition-depth').value);
+  try{
+   const q=rectangularProperties(b,h),f=55/Math.max(b,h),w=b*f,d=h*f;
+   preview.innerHTML='<svg width="180" height="105" viewBox="0 0 180 105" role="img" aria-label="Dikdortgen kesit ve yerel eksenler"><rect x="'+(90-w/2)+'" y="'+(52-d/2)+'" width="'+w+'" height="'+d+'" fill="currentColor" opacity=".25"/><path d="M35 52H145 M90 90V14" stroke="currentColor" fill="none"/><text x="147" y="49" fill="currentColor">2/y</text><text x="95" y="15" fill="currentColor">3/z</text></svg>';
+   props.textContent='A = '+q.A.toPrecision(5)+' m² | Iy = '+q.Iy.toPrecision(5)+' m⁴ | Iz = '+q.Iz.toPrecision(5)+' m⁴ | J = '+q.J.toPrecision(5)+' m⁴';
+  }catch{preview.replaceChildren();props.textContent='Onizleme icin olculeri girin.'}
+ };
+ for(const label of [width,depth])label.querySelector('input').addEventListener('input',update);
+ return {fields:[width,depth,materialLabel,preview,props],update};
+}
 function definitionForm(mode){
  definitionMode=mode;definitionKey=$('definitionList').value;
  const data=mode==='add'?{}:draft[definitionKind][definitionKey]||{};
@@ -317,10 +352,11 @@ function definitionForm(mode){
   const label=document.createElement('label'),input=document.createElement('input');
   input.id='definition-'+k;input.value=value??'';label.append(document.createTextNode(caption+' '),input);return label;
  };
- const pairs=definitionFields[definitionKind].map(([k,caption])=>field(k,caption,k==='corners'?(data[k]||[]).map(c=>c.join(',')).join('; '):data[k]));
+ const rect=definitionKind==='sections'&&(mode==='add'||data.shape==='rectangular')?rectangularForm(data,field):null;
+ const pairs=rect?.fields||definitionFields[definitionKind].map(([k,caption])=>field(k,caption,k==='corners'?(data[k]||[]).map(c=>c.join(',')).join('; '):data[k]));
  const name=field('name','Tanım adı',mode==='edit'?definitionKey:'');
  name.querySelector('input').readOnly=mode==='edit';
- $('definitionFields').replaceChildren(name,...pairs);$('definitionFields').hidden=false;
+ $('definitionFields').replaceChildren(name,...pairs);rect?.update();$('definitionFields').hidden=false;
  $('definitionListLabel').hidden=true;$('definitionAdd').hidden=$('definitionEdit').hidden=$('definitionCopy').hidden=true;
  $('definitionApply').hidden=false;$('definitionCancel').textContent='Vazgeç';$('definitionError').textContent='';
  (mode==='edit'?pairs[0]:name).querySelector('input').focus();
@@ -329,7 +365,11 @@ function applyDefinition(){
  try{
   const d=structuredClone(draft), dict=d[definitionKind], val=k=>$('definition-'+k).value.trim();
   const name=definitionMode==='edit'?definitionKey:key(val('name')),data=definitionMode==='add'?{}:{...dict[definitionKey]};
-  for(const [k] of definitionFields[definitionKind]){
+  if(definitionKind==='sections'&&$('definition-width')){
+   const width=number(val('width')),depth=number(val('depth')),material=val('material');
+   if(!Object.hasOwn(d.materials,material))throw Error('Tanimli bir malzeme secin.');
+   Object.assign(data,rectangularProperties(width,depth),{shape:'rectangular',width,depth,material});
+  }else for(const [k] of definitionFields[definitionKind]){
    if(k==='corners'){
     const v=val(k);
     if(!v){delete data.corners;continue;}
