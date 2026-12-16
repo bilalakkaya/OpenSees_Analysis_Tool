@@ -21,7 +21,7 @@ sealed class Desk : Form {
 
  Desk(bool pilot) {
   test=pilot;log=Path.Combine(root,"DESKTOP-SMOKE.txt");
-  Text="OpenSees Analysis Tool | v0.5.3";
+  Text="OpenSees Analysis Tool | v0.5.4";
   MinimumSize=new Size(870,590);
   Size=new Size(1260,840); StartPosition=FormStartPosition.CenterScreen;
   if(test) { ShowInTaskbar=false; Opacity=0; }
@@ -72,6 +72,29 @@ sealed class Desk : Form {
   }
  }
 
+
+ string ThemePath(){
+  string qa=test?Environment.GetEnvironmentVariable("OPENSEES_TOOL_QA_THEME"):null;
+  if(!String.IsNullOrEmpty(qa))return Path.GetFullPath(qa);
+  string home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"OpenSeesAnalysisTool");
+  return Path.Combine(home,test?"theme-self-test.txt":"theme.txt");
+ }
+ static bool LegalTheme(string s){return s=="light"||s=="black"||s=="sepia";}
+ static string ReadTheme(string path){
+  try{var s=File.ReadAllText(path).Trim();if(LegalTheme(s))return s;}catch{}
+  return "light";
+ }
+ static void StoreTheme(string path,string theme){
+  if(!LegalTheme(theme))return;
+  string temp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
+  try{
+   Directory.CreateDirectory(Path.GetDirectoryName(path));
+   File.WriteAllText(temp,theme,new UTF8Encoding(false));
+   if(File.Exists(path))File.Replace(temp,path,null);else File.Move(temp,path);
+  }catch(IOException){}catch(UnauthorizedAccessException){}
+  finally{try{if(File.Exists(temp))File.Delete(temp);}catch{}}
+ }
+
  async Task StartAsync() {
   try {
    string py=Path.Combine(root,@"runtime\python.exe");
@@ -106,6 +129,17 @@ sealed class Desk : Form {
    CoreWebView2Environment env=await CoreWebView2Environment.CreateAsync(null,appData,new CoreWebView2EnvironmentOptions("--disable-background-networking --no-first-run"));
    await view.EnsureCoreWebView2Async(env);
    CoreWebView2 core=view.CoreWebView2;
+
+   string themePath=ThemePath();
+   await core.AddScriptToExecuteOnDocumentCreatedAsync("window.nativeTheme='"+ReadTheme(themePath)+"';");
+   core.WebMessageReceived+=(s,e)=>{
+    if(!String.Equals(e.Source,service,StringComparison.Ordinal))return;
+    try{
+     string msg=e.TryGetWebMessageAsString();
+     if(msg!=null&&msg.StartsWith("theme:",StringComparison.Ordinal))StoreTheme(themePath,msg.Substring(6));
+    }catch(ArgumentException){}catch(InvalidOperationException){}
+   };
+
    core.Settings.AreDefaultContextMenusEnabled=false;
    core.Settings.AreDevToolsEnabled=false;
    core.NavigationStarting+=(s,e)=>{if(e.Uri!=null&&!e.Uri.StartsWith(service,StringComparison.Ordinal))e.Cancel=true;};
@@ -167,6 +201,54 @@ sealed class Desk : Form {
   await core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent","{\"type\":\"mousePressed\",\"x\":"+xy[0]+",\"y\":"+xy[1]+",\"modifiers\":"+flags+",\"button\":\"left\",\"clickCount\":1}");
   await core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent","{\"type\":\"mouseReleased\",\"x\":"+xy[0]+",\"y\":"+xy[1]+",\"modifiers\":"+flags+",\"button\":\"left\",\"clickCount\":1}");
  }
+
+ async Task ClickElement(CoreWebView2 core,string selector){
+  string js="(()=>{const e=document.querySelector("+selector+");if(!e)return [];const r=e.getBoundingClientRect();return [Math.round(r.left+r.width/2),Math.round(r.top+r.height/2)]})()";
+  string[] xy=(await core.ExecuteScriptAsync(js)).Trim('[',']').Split(',');
+  if(xy.Length!=2)throw new Exception("Theme menu target not found: "+selector);
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent","{\"type\":\"mousePressed\",\"x\":"+xy[0]+",\"y\":"+xy[1]+",\"button\":\"left\",\"clickCount\":1}");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent","{\"type\":\"mouseReleased\",\"x\":"+xy[0]+",\"y\":"+xy[1]+",\"button\":\"left\",\"clickCount\":1}");
+ }
+ async Task ThemeSmoke(CoreWebView2 core){
+  var qa=Environment.GetEnvironmentVariable("OPENSEES_TOOL_QA_THEME_EXPECT");
+  if(LegalTheme(qa))await AssertJs(core,"document.documentElement.dataset.theme==='"+qa+"'","persisted initial native theme");
+  await core.ExecuteScriptAsync(@"(()=>{
+    (async()=>{await solveCandidate(structuredClone(initial.source),{});
+     const sel=document.querySelector('#case');sel.value='G+0.5Q+HX';sel.dispatchEvent(new Event('change'));
+     setDisplay('force');document.querySelector('#diagramMode').value='4';draw();window.themeFixtureReady=true;
+    })();
+  })()");
+  for(int i=0;i<100;i++){if(await core.ExecuteScriptAsync("window.themeFixtureReady===true")=="true")break;await Task.Delay(55);}
+  await AssertJs(core,"window.themeFixtureReady===true && diagramAudit.some(a=>a.values.some(x=>x>1)) && diagramAudit.some(a=>a.values.some(x=>x< -1))","nonzero positive and negative diagrams for theme evidence");
+  string prior=await core.ExecuteScriptAsync("JSON.stringify(solved.results)");
+  foreach(string theme in new[]{"light","black","sepia"}){
+   await ClickElement(core,"'.menu details:last-child summary'");
+   await ClickElement(core,"'[data-theme-choice="+theme+"]'");
+   await AssertJs(core,"document.documentElement.dataset.theme==='"+theme+"' && paint.positive!==paint.negative","trusted native theme menu "+theme);
+   if(theme=="black")await AssertJs(core,"getComputedStyle(view).backgroundColor==='rgb(0, 0, 0)' && parseInt(paint.member.slice(1,3),16)>190","true black viewport, bright members");
+   if(theme=="sepia")await AssertJs(core,"getComputedStyle(view).backgroundColor==='rgb(243, 229, 199)'","sepia viewport");
+   if(prior!=await core.ExecuteScriptAsync("JSON.stringify(solved.results)"))throw new Exception("A theme changed solved results.");
+   if(theme=="black"){
+    await AssertJs(core,"getComputedStyle(document.querySelector('#resultDock summary')).backgroundColor==='rgb(34, 38, 41)'","dark reaction header contrast");
+    await ClickElement(core,"'#resultDock summary'");
+    await Task.Delay(100);
+    await AssertJs(core,"document.querySelector('#resultDock').open && document.querySelector('#rows tr')!==null","visible reaction table in dark mode");
+    using(var f=File.Create(Path.Combine(root,"THEME-black-reactions.png")))
+      await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,f);
+    await ClickElement(core,"'#resultDock summary'");
+   }
+   if(theme!="light"){
+    using(var f=File.Create(Path.Combine(root,"THEME-"+theme+".png")))
+      await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,f);
+   }
+  }
+  string hash;
+  using(var sha=System.Security.Cryptography.SHA256.Create())hash=BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(prior))).Replace("-","").ToLowerInvariant();
+  File.WriteAllText(Path.Combine(root,"THEME-RESULT-SHA256.txt"),hash, new UTF8Encoding(false));
+  for(int i=0;i<40&&ReadTheme(ThemePath())!="sepia";i++)await Task.Delay(50);
+  if(ReadTheme(ThemePath())!="sepia")throw new Exception("Theme was not stored in the native preference file.");
+ }
+
  async Task LoadDialogsSmoke(CoreWebView2 core) {
   await core.ExecuteScriptAsync(@"(()=>{
    (async()=>{const xyz=[[0,0,0],[3,0,0],[0,3,0],[3,7,12]],m={
@@ -363,8 +445,9 @@ sealed class Desk : Form {
     await DrawSmoke(core);
     await MultiSupportSmoke(core);
     await LoadDialogsSmoke(core);
+    await ThemeSmoke(core);
     using(var evidence=File.Create(Path.Combine(root,"VIEWPORT.png")))await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,evidence);
-    File.WriteAllText(log,"PASS: real embedded WebView2 "+wv+"; app window, five menu groups, 3D canvas, node edit, stale indicator and actual re-solve, real custom cantilever JSON import, in-model My +/-30 kNm and Vz +10 kN / local axes, wheel zoom, orbit and collapsed optional details. Trusted viewport mouse clicks, Escape, degenerate/duplicate reject, XY and XZ existing-node snap, assigned material/support/load, drawn model -4.5 mm / +30 kNm. Scene-select/Delete, protects editing, clears orphan loads and stale results, diagnostic dialog on failure, Ctrl+Z restores and exact re-solve. Esc exits idle drawing, additive Ctrl/Shift joints and Shift-drag box, protected UI input, group supports and atomic undo, exact fixed-fixed verification. Multi-frame uniform/point load dialogs, Gravity signs, scoped add/replace/remove/undo and 3D equilibrium verified. No external browser tab.\r\n",new UTF8Encoding(false));
+    File.WriteAllText(log,"PASS: real embedded WebView2 "+wv+"; app window, five menu groups, 3D canvas, node edit, stale indicator and actual re-solve, real custom cantilever JSON import, in-model My +/-30 kNm and Vz +10 kN / local axes, wheel zoom, orbit and collapsed optional details. Trusted viewport mouse clicks, Escape, degenerate/duplicate reject, XY and XZ existing-node snap, assigned material/support/load, drawn model -4.5 mm / +30 kNm. Scene-select/Delete, protects editing, clears orphan loads and stale results, diagnostic dialog on failure, Ctrl+Z restores and exact re-solve. Esc exits idle drawing, additive Ctrl/Shift joints and Shift-drag box, protected UI input, group supports and atomic undo, exact fixed-fixed verification. Multi-frame uniform/point load dialogs, Gravity signs, scoped add/replace/remove/undo and 3D equilibrium verified. Native light/black/sepia menu, true black, persisted sepia, identical result hashes. No external browser tab.\r\n",new UTF8Encoding(false));
     Close();return;
    }
    if(status.Contains("FAIL"))throw new Exception(status);

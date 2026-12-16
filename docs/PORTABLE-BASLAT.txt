@@ -1,4 +1,4 @@
-﻿# OpenSees Analysis Tool v0.5.3 (Windows x64)
+﻿# OpenSees Analysis Tool v0.5.4 (Windows x64)
 
 ZIP'in tamamını bir klasöre çıkarın; CerceveLab.exe'yi çift tıklayın.
 Bu paket Windows x64 ve mevcut Microsoft Edge WebView2 Runtime gerektirir.
@@ -41,3 +41,8 @@ Yayılı yük gerçek çubuk uzunluğu başına kN/m, tekil yük kN'dir ve x/L
 I ucundan ölçülür. Ekle/Değiştir/Kaldır yalnız seçilen kapsamda işlenir.
 Global çubuk yükleriyle model JSON v2 olur; v0.5.2 ve önceki sürümler bu
 dosyayı açamaz. Eski JSON v1 dosyaları yeni sürümde açılabilir.
+
+v0.5.4: Görüntüle → Tema → Açık, Siyah veya Sepya. Siyah çalışma alanı
+tam siyahtır; pozitif/negatif diyagramlar renk ve çizgiyle ayrılır.
+Tema Windows kullanıcı profilinde saklanır, model JSON'una yazılmaz ve
+analiz değerlerini değiştirmez.

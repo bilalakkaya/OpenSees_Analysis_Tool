@@ -11,13 +11,48 @@ body{margin:0;background:#e7e7e7;color:var(--text);font:12px "Segoe UI",Arial,sa
 .status{min-height:23px;background:#e6e6e6;border-top:1px solid #aaa;display:flex;align-items:center;gap:8px;padding:2px 6px;overflow:hidden;white-space:nowrap}.status span{border-right:1px solid #aaa;padding-right:8px}.status #feedback{flex:1;overflow:hidden;text-overflow:ellipsis}.status .units{font-weight:600}
 details.results{flex:none;margin:0 2px;background:#f0f0f0;border:1px solid #aaa}details.results>summary{padding:4px;cursor:pointer;background:#ddd}.dock{display:grid;grid-template-columns:265px minmax(0,1fr);max-height:200px;overflow:auto}.panel{padding:8px}.keyval{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #d4d4d4;padding:3px 0}.keyval b{font-weight:500;text-align:right}.extras{font-size:11px;color:#555}.tablescroll,.editScroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}th,td{padding:4px 6px;border:1px solid #ccc}th,td:first-child{background:#ececec}th:first-child,td:first-child{text-align:left}tbody tr{cursor:pointer}tbody tr.selected,tbody tr:hover{background:#dbe9f7}
 dialog{color:var(--text);background:#eee;border:1px solid #757575;width:min(94vw,1080px);max-height:84vh;padding:0}dialog::backdrop{background:#0005}.editScroll{max-height:57vh}.editScroll input{width:100%;min-width:85px;background:white;color:#222;border:1px solid #aaa;padding:3px}.editActions{padding:8px;display:flex;gap:7px}#edErr{color:#a32116}[hidden]{display:none!important}
+
+/* Semantic colors cover the drafting canvas, windows, and plotted result signs. */
+:root{
+ --view:#ffffff;--shell:#e7e7e7;--chrome:#efefef;--control:#fafafa;--cell:#ececec;--over:#fffffff0;--hover:#d7e6f8;--hover-edge:#5481b0;--note:#555;--alert:#a42116;
+ --grid:#e6e9eb;--gridMajor:#9ba9b5;--member:#242d36;--deform:#1858a4;--focus:#b55300;--supported:#444;--joint:#526783;--remote:#a4adb5;--ghost:#1c5ea8;
+ --axisX:#b23730;--axisY:#267044;--axisZ:#2053a0;--positive:#174da0;--negative:#aa3329;
+ --positiveFill:rgba(23,79,160,.16);--negativeFill:rgba(170,51,41,.16);
+}
+:root[data-theme="black"]{
+ color-scheme:dark;
+ --view:#000000;--shell:#17191b;--chrome:#222629;--control:#2b3034;--cell:#252b30;--over:#15191df0;--hover:#314a63;--hover-edge:#8ab9ee;--note:#bdc7ce;--alert:#ff9b88;
+ --text:#f2f4f5;--dim:#cad2d8;--border:#627281;--cyan:#8bc9ff;--orange:#ffad80;
+ --grid:#303a43;--gridMajor:#667782;--member:#e2eaf1;--deform:#80c5ff;--focus:#ffce70;--supported:#f3f5f7;--joint:#abbdd2;--remote:#667687;--ghost:#96d2ff;
+ --axisX:#ff8e85;--axisY:#8be6aa;--axisZ:#8dbeff;--positive:#8bcbff;--negative:#ff9582;
+ --positiveFill:rgba(112,181,255,.29);--negativeFill:rgba(255,120,100,.27);
+}
+:root[data-theme="sepia"]{
+ --view:#f3e5c7;--shell:#e8d8b7;--chrome:#eaddc2;--control:#faf0db;--cell:#eee0c2;--over:#f8ecd5f2;--hover:#dbc597;--hover-edge:#7a6039;--note:#594a34;--alert:#982f21;
+ --text:#322515;--dim:#594632;--border:#9d8966;--cyan:#214a78;--orange:#843b16;
+ --grid:#dac9a6;--gridMajor:#9f8861;--member:#433222;--deform:#285382;--focus:#964808;--supported:#49351f;--joint:#62523b;--remote:#a18e6b;--ghost:#294b73;
+ --axisX:#a13228;--axisY:#30613e;--axisZ:#244d83;--positive:#274e84;--negative:#9b3629;
+ --positiveFill:rgba(35,81,130,.2);--negativeFill:rgba(151,51,38,.17);
+}
+body{background:var(--shell)}
+.menu,.menu details>div,.tool,.status,details.results,details.results>summary,dialog{background:var(--chrome);border-color:var(--border)}
+.menu .menuCaption,.extras{color:var(--note)}
+button,select,input[type=number],.editScroll input{color:var(--text);background:var(--control);border-color:var(--border)}
+button:hover,.menu summary:hover,.menu details[open] summary,.menu button:hover,#drawTool[aria-pressed="true"],#selectTool[aria-pressed="true"],.themeOption[aria-pressed="true"]{background:var(--hover);border-color:var(--hover-edge)}
+.stage,.stage canvas{background:var(--view);border-color:var(--border)}
+.caption,.key{color:var(--text);background:var(--over);border-color:var(--border)}
+.key b{color:var(--positive)}.key strong{color:var(--negative)}
+td,th,.keyval,.status span,.tool .sep,.loadBox fieldset{border-color:var(--border)}
+th,td:first-child{background:var(--cell)}tbody tr.selected,tbody tr:hover{background:var(--hover)}
+#edErr,#frameLoadWarning,#supportWarn{color:var(--alert)}
+#marquee{border-color:var(--ghost);background:var(--positiveFill)}
 </style></head><body><main>
 <nav class="menu" aria-label="Ana menü">
 <details><summary>Dosya</summary><div><button data-command="new">Boş model (kütüphaneyi koru)</button><button data-command="open">Model JSON aç…</button><button data-command="save">Model JSON indir</button><button data-command="csv">Seçili sonuçları CSV indir</button><button data-command="sample">Örnek modele dön</button></div></details>
 <details><summary>Tanımla</summary><div><button data-grid="materials">Malzemeler…</button><button data-grid="sections">Kesitler…</button><button data-grid="cases">Yük durumları…</button><button data-grid="combos">Birleşim katsayıları…</button></div></details>
 <details><summary>Ata</summary><div><button data-grid="nodes">Düğümler ve mesnetler…</button><button data-grid="members">Elemanlar / kesit ataması…</button><button data-grid="nodal">Düğüm yükleri…</button><span class="menuCaption">Çubuk yükleri</span><button data-frame-load="uniform">Düzgün yayılı…</button><button data-frame-load="point">Tekil (çubuk içi)…</button></div></details>
 <details><summary>Analiz</summary><div><button data-command="run">Doğrusal statik çöz</button></div></details>
-<details><summary>Görüntüle</summary><div><button data-command="plot">Deforme şekil</button><button data-command="force">3B kesit tesirleri</button><button data-command="reset">Görünümü sıfırla</button></div></details>
+<details><summary>Görüntüle</summary><div><button data-command="plot">Deforme şekil</button><button data-command="force">3B kesit tesirleri</button><button data-command="reset">Görünümü sıfırla</button><span class="menuCaption">Tema</span><button class="themeOption" data-theme-choice="light" aria-pressed="false">Açık</button><button class="themeOption" data-theme-choice="black" aria-pressed="false">Siyah</button><button class="themeOption" data-theme-choice="sepia" aria-pressed="false">Sepya</button></div></details>
 
 </nav>
 <input type="file" id="file" accept=".json,application/json" hidden>
@@ -33,7 +68,7 @@ dialog{color:var(--text);background:#eee;border:1px solid #757575;width:min(94vw
 <label id="forceControl" hidden>Tesir <select id="diagramMode"><option value="0">N</option><option value="1">Vy</option><option value="2">Vz</option><option value="3">T</option><option value="4">My</option><option value="5" selected>Mz</option><option value="6">σx min</option><option value="7">σx maks</option></select></label><label id="amplControl" hidden>Ölçek <input id="ampl" type="number" min=".1" max="4" value="1" step=".1"></label>
 </div>
 <div class="tool" id="drawingControls" hidden><label>Düzlem <select id="plane"><option>XY</option><option>XZ</option></select></label><label id="levelLabel">Sabit koordinat <input id="level" type="number" value="0" step="0.5"></label><label>Izgara m <input id="gridStep" type="number" min=".1" max="100" value="1" step=".1"></label><label>Malzeme <select id="drawMat"></select></label><label>Kesit <select id="drawSec"></select></label><span>Izgara/düğüm yakala · Esc: iptal</span></div><div class="stage"><canvas id="view" tabindex="0" aria-label="3B model ve kesit tesirleri; oklar ve sürükleme ile döndürün, tekerlek ile yakınlaşın."></canvas>
-<div id="marquee" hidden aria-hidden="true"></div><div class="caption"><span id="caseNote"></span><strong id="diagramCaption"></strong></div><div class="key" id="diagramLegend" hidden><b>━ Pozitif</b> &nbsp; <strong>━ Negatif</strong> · Yerel eksenler</div>
+<div id="marquee" hidden aria-hidden="true"></div><div class="caption"><span id="caseNote"></span><strong id="diagramCaption"></strong></div><div class="key" id="diagramLegend" hidden><b>━ Pozitif</b> &nbsp; <strong>┄ Negatif</strong> · Yerel eksenler</div>
 </div>
 </section>
 <details class="results" id="resultDock"><summary>Sonuç ayrıntıları / düğüm tablosu</summary><div class="dock">
@@ -99,13 +134,13 @@ function draw(){
  $('diagramLegend').hidden=true;$('diagramCaption').textContent='';diagramAudit=[];
  $('factor').textContent=scale+'×';drawnNodes=[];drawnLines=[];
  if(drawMode||dirty){paintDraft();return;}
- const g=extent(), gs=g.span/6, ox=g.lo[0]-gs,oy=g.lo[1]-gs,zz=g.lo[2];for(let i=0;i<=8;i++){const x=ox+i*gs,y=oy+i*gs;stroke(project([x,oy,zz]),project([x,oy+8*gs,zz]),'#e6e6e6',1);stroke(project([ox,y,zz]),project([ox+8*gs,y,zz]),'#e6e6e6',1)}
- const axes=[[1.3,0,0,'X','#b23730'],[0,1.3,0,'Y','#267044'],[0,0,1.3,'Z','#2053a0']];
+ const g=extent(), gs=g.span/6, ox=g.lo[0]-gs,oy=g.lo[1]-gs,zz=g.lo[2];for(let i=0;i<=8;i++){const x=ox+i*gs,y=oy+i*gs;stroke(project([x,oy,zz]),project([x,oy+8*gs,zz]),paint.grid,1);stroke(project([ox,y,zz]),project([ox+8*gs,y,zz]),paint.grid,1)}
+ const axes=[[1.3,0,0,'X',paint.axisX],[0,1.3,0,'Y',paint.axisY],[0,0,1.3,'Z',paint.axisZ]];
  for(const [x,y,z,label,col] of axes){const end=project([x,y,z]);stroke(project([0,0,0]),end,col,2);ctx.fillStyle=col;ctx.font='11px system-ui';ctx.fillText(label,end[0]+4,end[1]-4)}
  const nodes=Object.fromEntries(solved.model.nodes.map(n=>[n.id,n]));
  for(const m of solved.model.members){
   const a=nodes[m.i].xyz,b=nodes[m.j].xyz,pa=project(a),pb=project(b), active=frameSelection.has(m.id)||selected==='m'+m.id;
-  stroke(pa,pb,active?'#cc6600':'#242d36',active?3:1.8,mode==='deform'?[4,3]:[]);
+  stroke(pa,pb,active?paint.focus:paint.member,active?3:1.8,mode==='deform'?[4,3]:[]);
   drawnLines.push({id:m.id,a:pa,b:pb});
   if(!scale) continue;
   const A=row.u[m.i],B=row.u[m.j], U=A.slice(0,3),V=B.slice(0,3), chord=sub(b,a), L=Math.hypot(...chord), e=mul(chord,1/L);
@@ -115,13 +150,13 @@ function draw(){
    const t=k/18,t2=t*t,t3=t2*t;
    const disp=add(add(mul(U,2*t3-3*t2+1),mul(t0,(t3-2*t2+t)*L)),add(mul(V,-2*t3+3*t2),mul(t1,(t3-t2)*L)));
    const now=project(add(add(a,mul(chord,t)),mul(disp,scale)));
-   stroke(last,now,active?'#cc6600':'#1858a4',active?3:1.8);
+   stroke(last,now,active?paint.focus:paint.deform,active?3:1.8);
    drawnLines.push({id:m.id,a:last,b:now});last=now;
   }
  }
  for(const n of solved.model.nodes){
    const a=project(n.xyz),b=project(add(n.xyz,mul(row.u[n.id].slice(0,3),scale))),active=nodeSelection.has(n.id)||selected==='n'+n.id;
-   ctx.fillStyle=active?'#cc6600':n.fixed?'#444':'#667a90';
+   ctx.fillStyle=active?paint.focus:n.fixed?paint.supported:paint.joint;
    if(n.fixed){ctx.fillRect(a[0]-4,a[1]-4,8,8)}else{ctx.beginPath();ctx.arc(...b,active?5:3,0,Math.PI*2);ctx.fill()}
    drawnNodes.push({id:n.id,p:b});drawnNodes.push({id:n.id,p:a});
  }
@@ -333,11 +368,11 @@ function paintDiagrams(row,nodes){
   const abspeak=good.reduce((p,q)=>Math.abs(p.v)>Math.abs(q.v)?p:q);
   if(abspeak.x!==hints[0].x&&abspeak.x!==hints[1].x)hints.push(abspeak);
   const anchor=x=>add(a,mul(e,x)), tip=(x,v)=>add(anchor(x),mul(dir,v*gain));
-  const pen=v=>v>=0?'#174da0':'#aa3329';
+  const pen=v=>v>=0?paint.positive:paint.negative;
   function ribbon(p,q){
    const A=project(anchor(p.x)), B=project(anchor(q.x)), P=project(tip(p.x,p.v)), Q=project(tip(q.x,q.v)), v=p.v||q.v;
-   ctx.beginPath();ctx.moveTo(...A);ctx.lineTo(...B);ctx.lineTo(...Q);ctx.lineTo(...P);ctx.closePath();ctx.fillStyle=v>=0?'rgba(23,79,160,.16)':'rgba(170,51,41,.16)';ctx.fill();
-   stroke(P,Q,pen(v),active?2.2:1.35);drawnLines.push({id:m.id,a:P,b:Q});
+   ctx.beginPath();ctx.moveTo(...A);ctx.lineTo(...B);ctx.lineTo(...Q);ctx.lineTo(...P);ctx.closePath();ctx.fillStyle=v>=0?paint.positiveFill:paint.negativeFill;ctx.fill();
+   stroke(P,Q,pen(v),active?2.2:1.35,v<0?[5,3]:[]);drawnLines.push({id:m.id,a:P,b:Q});
   }
   for(let k=1;k<data.length;k++){
    const p=data[k-1],q=data[k];if(!Number.isFinite(p.v)||!Number.isFinite(q.v))continue;
@@ -402,16 +437,16 @@ function paintDraft(){
  $('diagramCaption').textContent=drawMode?'Çizim düzlemi '+$('plane').value+' · '+fmt(planeLevel(),2)+' m':dirty?'Düzenlenen model · Önce yeniden çözün':'';
  $('caseNote').textContent=drawMode?'Sürüklemeden iki uç seçin. Kesişen çubuklar ortak düğüm olmadan bağlanmaz.':'';
  if(drawMode){let st=snapStep();const cnt=Math.min(45,Math.ceil(5/zoom));for(let i=-cnt;i<=cnt;i++){const q=i*st,limit=cnt*st;
-  stroke(project(atPlane(q,-limit)),project(atPlane(q,limit)),i===0?'#aab4c1':'#e5e8ed',1);
-  stroke(project(atPlane(-limit,q)),project(atPlane(limit,q)),i===0?'#aab4c1':'#e5e8ed',1);}}
+  stroke(project(atPlane(q,-limit)),project(atPlane(q,limit)),i===0?paint.gridMajor:paint.grid,1);
+  stroke(project(atPlane(-limit,q)),project(atPlane(limit,q)),i===0?paint.gridMajor:paint.grid,1);}}
  const axis=$('plane').value==='XY'?2:1,level=planeLevel();
  for(const m of draft.members){const a=nodes.get(m.i),b=nodes.get(m.j);if(!a||!b)continue;
   const p=project(a.xyz),q=project(b.xyz),active=frameSelection.has(m.id)||selected==='m'+m.id, on=!drawMode||[a,b].every(n=>Math.abs(n.xyz[axis]-level)<1e-8);
-  stroke(p,q,active?'#ad5500':on?'#243340':'#bfc5cc',active?3:1.65);drawnLines.push({id:m.id,a:p,b:q});}
+  stroke(p,q,active?paint.focus:on?paint.member:paint.remote,active?3:1.65);drawnLines.push({id:m.id,a:p,b:q});}
  for(const n of draft.nodes){const p=project(n.xyz),active=nodeSelection.has(n.id)||selected==='n'+n.id;
-  ctx.fillStyle=active?'#ad5500':drawMode&&Math.abs(n.xyz[axis]-level)>1e-8?'#bec6ce':'#37506b';
+  ctx.fillStyle=active?paint.focus:drawMode&&Math.abs(n.xyz[axis]-level)>1e-8?paint.remote:n.fixity?.some(Boolean)?paint.supported:paint.joint;
   const it=n.fixity?.some(Boolean)?4:2;ctx.fillRect(p[0]-it,p[1]-it,it*2,it*2);drawnNodes.push({id:n.id,p});}
- if(ghost&&drawMode){const p=project(ghost.xyz);if(first)stroke(project(first.xyz),p,'#1c5ea8',1.5,[5,3]);ctx.strokeStyle='#1c5ea8';ctx.strokeRect(p[0]-5,p[1]-5,10,10);}
+ if(ghost&&drawMode){const p=project(ghost.xyz);if(first)stroke(project(first.xyz),p,paint.ghost,1.5,[5,3]);ctx.strokeStyle=paint.ghost;ctx.strokeRect(p[0]-5,p[1]-5,10,10);}
 }
 function updateDraft(){
  buttons();
@@ -605,6 +640,26 @@ function applyFrameLoad(){
 document.querySelectorAll('[data-frame-load]').forEach(b=>{b.disabled=!real;b.onclick=()=>{b.closest('details').open=false;openFrameLoad(b.dataset.frameLoad)}});
 $('frameLoadCase').onchange=$('frameLoadAction').onchange=$('frameLoadDirection').onchange=updateFrameLoad;
 $('frameLoadApply').onclick=applyFrameLoad;$('frameLoadCancel').onclick=()=>$('frameLoad').close();
+
+
+let paint={};
+const themeKeys=['grid','gridMajor','member','deform','focus','supported','joint','remote','ghost','axisX','axisY','axisZ','positive','negative','positiveFill','negativeFill'];
+function chooseTheme(wanted,save,refresh=true){
+ const name=['light','black','sepia'].includes(wanted)?wanted:'light';
+ document.documentElement.dataset.theme=name;
+ const colors=getComputedStyle(document.documentElement);
+ paint=Object.fromEntries(themeKeys.map(k=>[k,colors.getPropertyValue('--'+k).trim()]));
+ for(const b of document.querySelectorAll('[data-theme-choice]'))b.setAttribute('aria-pressed',String(b.dataset.themeChoice===name));
+ if(save){
+  if(window.chrome?.webview)window.chrome.webview.postMessage('theme:'+name);
+  else try{localStorage.setItem('OpenSeesAnalysisTool.theme',name)}catch{}
+ }
+ if(refresh)draw();
+}
+let firstTheme=window.nativeTheme;
+if(!firstTheme)try{firstTheme=localStorage.getItem('OpenSeesAnalysisTool.theme')}catch{}
+chooseTheme(firstTheme,false,false);
+document.querySelectorAll('[data-theme-choice]').forEach(b=>b.onclick=()=>{b.closest('details').open=false;chooseTheme(b.dataset.themeChoice,true);});
 
 initOptions();new ResizeObserver(draw).observe(view);state();update();
 </script></body></html>
