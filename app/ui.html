@@ -69,7 +69,7 @@ th,td:first-child{background:var(--cell)}tbody tr.selected,tbody tr:hover{backgr
 
 <div class="layout"><section class="viewport" aria-label="3B model görünümü">
 <div class="tool" role="toolbar" aria-label="Görünüm ve analiz">
-<button id="selectTool" aria-pressed="true" title="Seç">↖ Seç</button><button id="deleteTool" title="Seçili elemanı sil (Delete)" disabled>× Sil</button><button id="undoTool" title="Son model değişikliğini geri al (Ctrl+Z)" disabled>↶ Geri al</button><button id="redoTool" title="Son model değişikliğini yinele (Ctrl+Y)" disabled>↷ İleri al</button><button id="supportTool" title="Seçili düğümlere mesnet ata" disabled>Mesnet ata…</button><span id="nodeCount" aria-live="polite">0 düğüm</span><span id="frameCount" aria-live="polite">0 çubuk</span><button id="drawTool" aria-pressed="false" title="İki noktayla çubuk çiz">╱ Çubuk çiz</button><span class="sep"></span>
+<button id="selectTool" aria-pressed="true" title="Seç">↖ Seç</button><button id="deleteTool" title="Seçili elemanı sil (Delete)" disabled>× Sil</button><button id="undoTool" title="Son model değişikliğini geri al (Ctrl+Z)" disabled>↶ Geri al</button><button id="redoTool" title="Son model değişikliğini yinele (Ctrl+Y)" disabled>↷ İleri al</button><button id="supportTool" title="Seçili düğümlere mesnet ata" disabled>Mesnet ata…</button><span id="nodeCount" aria-live="polite">0 düğüm</span><span id="frameCount" aria-live="polite">0 çubuk</span><button id="shellPick" aria-pressed="false" title="Kabuk seçim türü" hidden>Kabuk seç</button><button id="drawTool" aria-pressed="false" title="İki noktayla çubuk çiz">╱ Çubuk çiz</button><span class="sep"></span>
 <button id="run" title="Doğrusal statik çöz">▶ Çöz</button><span class="sep"></span>
 <button class="viewButton" id="reset" title="İzometrik görünüm ve tüm modeli göster">3B</button><button class="viewButton" id="plan" title="XY üst görünüş">XY</button><button class="viewButton" id="front" title="XZ ön görünüş">XZ</button><button class="viewButton" id="zoomIn" title="Yakınlaş">＋</button><button class="viewButton" id="zoomOut" title="Uzaklaş">−</button><span class="sep"></span>
 <label>Yük <select id="case"></select></label><label>Göster <select id="display"><option value="model">Model</option><option value="deform">Deforme şekil</option><option value="force">Kesit tesirleri</option></select></label>
@@ -240,10 +240,17 @@ view.addEventListener('pointerup',e=>{if(drawMode){place(targetAt(e));return}con
  const drag=Math.hypot(e.clientX-q[0],e.clientY-q[1])>5;
  if(drag){if(q[4]){
    const r=view.getBoundingClientRect(),bb=boxOf(q[0]-r.left,q[1]-r.top,e.clientX-r.left,e.clientY-r.top);
+   if(shellPickMode()){
+    selectShells(drawnShells.filter(s=>s.center[0]>=bb.x&&s.center[0]<=bb.x+bb.w&&s.center[1]>=bb.y&&s.center[1]<=bb.y+bb.h).map(s=>s.id),'add');return;
+   }
    const ids=new Set(drawnNodes.filter(n=>n.p[0]>=bb.x&&n.p[0]<=bb.x+bb.w&&n.p[1]>=bb.y&&n.p[1]<=bb.y+bb.h).map(n=>n.id));
    nodeSelect(ids,'add');
  }return;}
  const box=view.getBoundingClientRect(),p=[e.clientX-box.left,e.clientY-box.top];
+ if(shellPickMode()){
+  const hits=drawnShells.filter(s=>pointInShell(p,s.poly)).sort((a,b)=>a.depth-b.depth);
+  selectShells(hits.length?[hits[0].id]:[],e.ctrlKey||e.metaKey?'toggle':e.shiftKey?'add':'replace');return;
+ }
  const nd=drawnNodes.map(x=>[Math.hypot(...sub(p,x.p)),x.id]).sort((a,b)=>a[0]-b[0])[0];
  if(nd?.[0]<11){nodeSelect([nd[1]],e.ctrlKey||e.metaKey?'toggle':e.shiftKey?'add':'replace');return}
  const ln=drawnLines.map(x=>[distance(p,x.a,x.b),x.id]).sort((a,b)=>a[0]-b[0])[0];
@@ -646,6 +653,7 @@ function assignSupports(){
  draft=d;dirty=true;$('supportEditor').close();clearSolveError();state();updateDraft();msg(ids.size+' düğüme mesnet atandı. Ctrl+Z ile geri alabilirsiniz.');
 }
 function buttons(){
+ $('shellPick').hidden=!real||drawMode||!(draft.shells||[]).length;
  const ids=actualNodes(),bars=actualFrames();$('nodeCount').textContent=ids.length+' düğüm';$('frameCount').textContent=bars.length+' çubuk';
  $('supportTool').disabled=drawMode||!real||!ids.length;
  $('deleteTool').disabled=ids.length>1||bars.length>1||drawMode||!real||!selected||!((selected[0]==='m'&&draft.members.some(m=>m.id===+selected.slice(1)))||(selected[0]==='n'&&draft.nodes.some(n=>n.id===+selected.slice(1))));
@@ -726,12 +734,35 @@ function assignShellLoads(source,{ids,lc,action,dir,value}){
  return d;
 }
 // END shell bulk load operation
-let highlightedShells=new Set();
+let highlightedShells=new Set(), drawnShells=[];
+const shellPickMode=() => !$('shellPick').hidden&&$('shellPick').getAttribute('aria-pressed')==='true';
+function pointInShell(p,poly){
+ let inPoly=false;
+ for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+  const [a,b]=poly[i],[c,d]=poly[j];
+  if((b>p[1])!==(d>p[1])&&p[0]<(c-a)*(p[1]-b)/(d-b)+a)inPoly=!inPoly;
+ }
+ return inPoly;
+}
+function selectShells(ids,mode){
+ if(mode==='replace')highlightedShells.clear();
+ for(const id of ids)if(mode==='toggle'&&highlightedShells.has(id))highlightedShells.delete(id);else highlightedShells.add(id);
+ msg(highlightedShells.size+' kabuk seçili. Ata → Düzgün alan yükü.');draw();
+}
+$('shellPick').onclick=()=>{
+ const flag=!shellPickMode();$('shellPick').setAttribute('aria-pressed',String(flag));
+ if(!flag)highlightedShells.clear();
+ msg(flag?'Kabuk seçimi: tıkla, Ctrl ile ekle/çıkar, Shift ile kutu seç.':'Normal seçim.');draw();
+};
 function drawShellOverlays(model){
+ drawnShells=[];
  const nodes=new Map(model.nodes.map(n=>[n.id,n.xyz]));
  for(const s of (draft.shells||[])){
   const xyz=s.nodes.map(id=>nodes.get(id));if(xyz.some(x=>!x))continue;
   const selected=highlightedShells.has(s.id), p=xyz.map(project);
+  const mean=(xs)=>xs.reduce((sum,v)=>sum+v,0)/xs.length;
+  const depth=mean(xyz.map(([x,y,z])=>(x*Math.sin(yaw)+y*Math.cos(yaw))*Math.cos(pitch)+z*Math.sin(pitch)));
+  drawnShells.push({id:s.id,center:[mean(p.map(v=>v[0])),mean(p.map(v=>v[1]))],poly:p,depth});
   ctx.beginPath();ctx.moveTo(...p[0]);for(const q of p.slice(1))ctx.lineTo(...q);ctx.closePath();
   ctx.fillStyle=paint.positiveFill;ctx.fill();ctx.strokeStyle=selected?paint.focus:paint.remote;
   ctx.lineWidth=selected?2.3:1;ctx.stroke();
@@ -752,7 +783,7 @@ $('shellLoadMenu').onclick=()=>{
  $('shellLoadMenu').closest('details').open=false;
  const cases=Object.keys(draft.cases),shells=draft.shells||[];
  if(drawMode||!cases.length||!shells.length){msg('Seçim modunda en az bir kabuk ve yük paterni olmalı.');return;}
- $('shellLoadSelection').replaceChildren(...shells.map(s=>new Option('Kabuk '+s.id,''+s.id)));
+ $('shellLoadSelection').replaceChildren(...shells.map(s=>new Option('Kabuk '+s.id,''+s.id,false,highlightedShells.has(s.id))));
  $('shellLoadCase').replaceChildren(...cases.map(c=>new Option(c,c)));
  if(cases.includes(chosen))$('shellLoadCase').value=chosen;
  $('shellLoadAction').value='replace';$('shellLoadDirection').value='gravity';$('shellLoadValue').value='0';
