@@ -41,6 +41,37 @@ sealed class Desk : Form {
   TcpListener t=new TcpListener(IPAddress.Loopback,0);t.Start();
   int port=((IPEndPoint)t.LocalEndpoint).Port;t.Stop();return port;
  }
+
+ static string CachePath(bool qa){
+  string q=qa?Environment.GetEnvironmentVariable("OPENSEES_TOOL_QA_CACHE"):null;
+  if(!String.IsNullOrEmpty(q))return Path.GetFullPath(q);
+  return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+      "OpenSeesAnalysisTool","engine","3.7.1.2-cp312-win-x64");
+ }
+ static string Root{get{return AppDomain.CurrentDomain.BaseDirectory;}}
+ static string Quote(string p){
+  if(p.IndexOf('"')>=0 || p.IndexOf('\r')>=0 || p.IndexOf('\n')>=0)
+   throw new ArgumentException("Invalid file path.");
+  return "\""+p.TrimEnd(Path.DirectorySeparatorChar)+"\"";
+ }
+ static ProcessStartInfo Command(string mode,string cache,string extra){
+  string py=Path.Combine(Root,@"runtime\python.exe"), b=Path.Combine(Root,@"app\bootstrap.py");
+  var p=new ProcessStartInfo(py,"-B "+Quote(b)+" "+mode+" "+Quote(cache)+" "+extra);
+  p.UseShellExecute=false;p.CreateNoWindow=true;p.WorkingDirectory=Root;
+  p.EnvironmentVariables.Remove("PYTHONHOME");p.EnvironmentVariables.Remove("PYTHONPATH");
+  p.EnvironmentVariables["PYTHONUTF8"]="1";
+  return p;
+ }
+ static string Utility(string mode,string cache,string extra){
+  var p=Command(mode,cache,extra);p.RedirectStandardError=true;
+  using(var q=Process.Start(p)){
+   var err=q.StandardError.ReadToEndAsync();
+   if(!q.WaitForExit(65000)){q.Kill();q.WaitForExit();return "The engine operation timed out.";}
+   var line=err.GetAwaiter().GetResult().Trim();
+   return q.ExitCode==0?null:(line.Length>0?line:"OpenSees engine unavailable (exit "+q.ExitCode+").");
+  }
+ }
+
  async Task StartAsync() {
   try {
    string py=Path.Combine(root,@"runtime\python.exe");
@@ -48,11 +79,26 @@ sealed class Desk : Form {
    if(!File.Exists(py)||!File.Exists(server))throw new Exception("ZIP'i klasor yapisini koruyarak cikarin.");
    string wv=CoreWebView2Environment.GetAvailableBrowserVersionString();
    if(String.IsNullOrWhiteSpace(wv))throw new Exception("Bu Windows'ta Microsoft Edge WebView2 Runtime bulunamadi.");
+
+   string cache=CachePath(test);
+   string error=await Task.Run(()=>Utility("check",cache,""));
+   if(error!=null){
+    string info="Download OpenSeesPy 3.7.1.2 from official PyPI now?\n\n"
+     +"Two pinned wheels (~6.7 MB) will be stored in your local Windows profile. Their SHA-256 hashes are checked. No admin access or Python installation is required.\n\n"
+     +"OpenSees is not included in this ZIP and is covered by separate upstream terms: https://opensees.berkeley.edu/OpenSees/developer/copyright.php\n\n"
+     +"Choose No to exit without downloading.";
+    var answer=MessageBox.Show(this,info,"OpenSees engine download",MessageBoxButtons.YesNo,
+      MessageBoxIcon.Question,MessageBoxDefaultButton.Button2);
+    if(answer!=DialogResult.Yes){
+     if(test)File.WriteAllText(log,"DECLINED: no engine download authorized.");
+     Environment.ExitCode=3;Close();return;
+    }
+    splash.Text="Downloading and verifying OpenSees from official PyPI…";
+    error=await Task.Run(()=>Utility("install",cache,""));
+    if(error!=null)throw new Exception(error);
+   }
    int port=FreePort();service="http://127.0.0.1:"+port+"/";
-   ProcessStartInfo sp=new ProcessStartInfo(py,"\""+server+"\" --port "+port);
-   sp.UseShellExecute=false;sp.CreateNoWindow=true;sp.WorkingDirectory=root;
-   sp.EnvironmentVariables.Remove("PYTHONHOME");sp.EnvironmentVariables.Remove("PYTHONPATH");
-   sp.EnvironmentVariables["PYTHONUTF8"]="1";
+   ProcessStartInfo sp=Command("server",cache,"--port "+port);
    engine=Process.Start(sp);
    string html=await WaitReady();
    if(!html.Contains("OpenSeesPy"))throw new Exception("Yerel cozucu arayuzu gecersiz.");
@@ -221,13 +267,9 @@ sealed class Desk : Form {
   if(args.Length>0 && args[0]=="--batch"){
    if(args.Length!=3){Environment.ExitCode=2;return;}
    try{
-    string root=AppDomain.CurrentDomain.BaseDirectory;
-    string batch=Path.Combine(root,@"app\batch.py"),py=Path.Combine(root,@"runtime\python.exe");
     string m=Path.GetFullPath(args[1]),o=Path.GetFullPath(args[2]);
-    ProcessStartInfo p=new ProcessStartInfo(py,"\""+batch+"\" \""+m+"\" \""+o+"\"");
-    p.UseShellExecute=false;p.CreateNoWindow=true;
-    p.EnvironmentVariables.Remove("PYTHONHOME");p.EnvironmentVariables.Remove("PYTHONPATH");
-    using(Process q=Process.Start(p)){q.WaitForExit();Environment.ExitCode=q.ExitCode;}
+    string problem=Utility("batch",CachePath(false),Quote(m)+" "+Quote(o));
+    Environment.ExitCode=problem==null?0:2;
    }catch{Environment.ExitCode=2;}
    return;
   }

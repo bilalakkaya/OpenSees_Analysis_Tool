@@ -1,0 +1,31 @@
+﻿# OpenSees Analysis Tool v0.5.1 (Windows x64)
+
+ZIP'in tamamını bir klasöre çıkarın; CerceveLab.exe'yi çift tıklayın.
+Bu paket Windows x64 ve mevcut Microsoft Edge WebView2 Runtime gerektirir.
+Ayrı Python veya SAP2000 kurulumu gerekmez. Uygulama kendi penceresinde açılır.
+EXE imzasız bir proje derlemesidir. İndirilen ZIP'i yayınlanan SHA-256 ile
+karşılaştırabilirsiniz.
+
+İlk çalıştırmada OpenSees motoru yerel önbellekte yoksa, uygulama resmi
+PyPI üzerinden sürüm 3.7.1.2'nin iki wheel dosyasını indirmek için onay ister
+(yaklaşık 6,7 MB). Hayır seçildiğinde indirme yapılmaz. Onaydan sonra hem
+paketlerin SHA-256 özeti hem de çıkarılan içeriği doğrulanır. Daha sonraki
+açılışlarda doğrulanan önbellek kullanılır; OpenSees için internet gerekmez.
+Önbellek: %LOCALAPPDATA%\OpenSeesAnalysisTool\engine\3.7.1.2-cp312-win-x64.
+İlk edinme masaüstünden; başarılı edinmeden sonra batch çalışır:
+CerceveLab.exe --batch model.json sonuc.json
+
+Kaynak: https://github.com/bilalakkaya/OpenSees_Analysis_Tool
+Sürüm kaynağı: 25da3e5 (masaüstü ve analiz), bu arşivdeki DesktopLauncher.cs
+ve app/bootstrap.py (taşınabilir paketleme uyarlaması).
+Doğrusal elastik çubuk analiz prototipi; nihai tasarım veya tasarım onayı değildir.
+
+Bu ZIP, OpenSees/OpenSeesPy wheel dosyalarını veya motor ikililerini içermez.
+Özgün uygulama kodu MIT; CPython gömülü dağıtımı PSF koşulları ve birlikte
+gelen runtime/LICENSE.txt ile, WebView2 SDK dosyaları kendi lisans/NOTICE
+dosyalarıyla yer alır. WebView2 Runtime pakete dahil değildir.
+İsteğe bağlı indirilen OpenSees/OpenSeesPy ayrı koşullara tabidir:
+https://opensees.berkeley.edu/OpenSees/developer/copyright.php
+https://pypi.org/project/openseespy/3.7.1.2/
+https://pypi.org/project/openseespywin/3.7.1.2/
+Uygulamanın MIT lisansı OpenSees'ın yeniden dağıtım koşullarını değiştirmez.
