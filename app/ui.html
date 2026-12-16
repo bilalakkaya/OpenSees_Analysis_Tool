@@ -275,7 +275,9 @@ function apply(){
 }
 function state(){
  if(dirty){$('peak').textContent='—';$('bal').textContent='—';$('critical').textContent='—';$('rows').replaceChildren();$('diagramCaption').textContent='';$('diagramLegend').hidden=true;}
- $('modelState').textContent=fileTitle+' · '+(dirty?'Değişiklik var; sonuç eski':'Çözüm güncel');
+ const compatibility=draft.version===2?'Global çubuk yükleri JSON v2 gerektirir. v0.5.2 ve öncesi bu dosyayı açamaz.':'';
+ $('modelState').title=compatibility;
+ $('modelState').textContent=fileTitle+' · '+(dirty?'Değişiklik var; sonuç eski':'Çözüm güncel')+(compatibility?' · JSON v2':'');
  for(const k of ['G','Q','HX'])$(k).disabled=!real||!Object.hasOwn(draft.cases,k);
 }
 function download(name,text,mime){
@@ -425,7 +427,7 @@ document.querySelectorAll('[data-grid]').forEach(b=>{b.disabled=!real;b.onclick=
 document.querySelectorAll('[data-command]').forEach(b=>b.onclick=async()=>{b.closest('details').open=false;try{switch(b.dataset.command){
  case 'new':blankDraft();break;
  case 'open':if(real)$('file').click();break;
- case 'save':download('OpenSees-Analysis-Tool-model.json',JSON.stringify(draft,null,2),'application/json');break;
+ case 'save':download('OpenSees-Analysis-Tool-model.json',JSON.stringify(draft,null,2),'application/json');if(draft.version===2)msg('JSON v2 kaydedildi. Global çubuk yükleri v0.5.2 ve öncesinde açılamaz.');break;
  case 'run':if(real)$('run').click();break;
  case 'csv':csv();break;
  case 'reset':if(!drawMode)$('reset').click();break;

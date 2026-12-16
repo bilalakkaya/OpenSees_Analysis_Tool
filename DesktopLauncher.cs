@@ -21,7 +21,7 @@ sealed class Desk : Form {
 
  Desk(bool pilot) {
   test=pilot;log=Path.Combine(root,"DESKTOP-SMOKE.txt");
-  Text="OpenSees Analysis Tool | v0.5.2";
+  Text="OpenSees Analysis Tool | v0.5.3";
   MinimumSize=new Size(870,590);
   Size=new Size(1260,840); StartPosition=FormStartPosition.CenterScreen;
   if(test) { ShowInTaskbar=false; Opacity=0; }
@@ -194,7 +194,7 @@ sealed class Desk : Form {
   })()");
   await AssertJs(core,"document.querySelector('#frameLoad').open && document.querySelector('#frameLoadUnit').textContent==='kN/m' && document.querySelector('#frameLoadWarning').textContent.includes('pozitif')","negative Gravity rejected and correct kN/m displayed");
   await core.ExecuteScriptAsync("document.querySelector('#frameLoadValue').value='4';document.querySelector('#frameLoadApply').click()");
-  await AssertJs(core,"dirty && draft.version===2 && draft.memberloads.G.length===2 && draft.memberloads.G.every(a=>a.basis==='global'&&a.v[2]===-4)","uniform Gravity to selected horizontal and skew frames");
+  await AssertJs(core,"dirty && draft.version===2 && draft.memberloads.G.length===2 && draft.memberloads.G.every(a=>a.basis==='global'&&a.v[2]===-4)&& document.querySelector('#modelState').title.includes('v0.5.2')","uniform Gravity to selected horizontal and skew frames");
   await ClickWorld(core,"[1.5,5,6]",0);
   await core.ExecuteScriptAsync("setF('uniform','H','replace','gz',-2,.5)");
   await ClickWorld(core,"[1.5,0,0]",0);
