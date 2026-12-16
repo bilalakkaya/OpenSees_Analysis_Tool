@@ -50,7 +50,7 @@ th,td:first-child{background:var(--cell)}tbody tr.selected,tbody tr:hover{backgr
 <nav class="menu" aria-label="Ana menü">
 <details><summary>Dosya</summary><div><button data-command="new">Boş model (kütüphaneyi koru)</button><button data-command="open">Model JSON aç…</button><button data-command="save">Model JSON indir</button><button data-command="csv">Seçili sonuçları CSV indir</button><button data-command="sample">Örnek modele dön</button></div></details>
 <details><summary>Tanımla</summary><div><button data-grid="materials">Malzemeler…</button><button data-grid="sections">Kesitler…</button><button data-grid="cases">Yük durumları…</button><button data-grid="combos">Birleşim katsayıları…</button></div></details>
-<details><summary>Ata</summary><div><button data-grid="nodes">Düğümler ve mesnetler…</button><button data-grid="members">Elemanlar / kesit ataması…</button><button data-grid="nodal">Düğüm yükleri…</button><span class="menuCaption">Çubuk yükleri</span><button data-frame-load="uniform">Düzgün yayılı…</button><button data-frame-load="point">Tekil (çubuk içi)…</button></div></details>
+<details><summary>Ata</summary><div><button data-grid="nodes">Düğümler ve mesnetler…</button><button data-grid="members">Elemanlar / kesit ataması…</button><button data-grid="nodal">Düğüm yükleri…</button><span class="menuCaption">Çubuk yükleri</span><button data-frame-load="uniform">Düzgün yayılı…</button><button data-frame-load="point">Tekil (çubuk içi)…</button><span class="menuCaption">Kabuk yükleri</span><button id="shellLoadMenu">Düzgün alan yükü.</button></div></details>
 <details><summary>Analiz</summary><div><button data-command="run">Doğrusal statik çöz</button></div></details>
 <details><summary>Görüntüle</summary><div><button data-command="plot">Deforme şekil</button><button data-command="force">3B kesit tesirleri</button><button data-command="reset">Görünümü sıfırla</button><span class="menuCaption">Tema</span><button class="themeOption" data-theme-choice="light" aria-pressed="false">Açık</button><button class="themeOption" data-theme-choice="black" aria-pressed="false">Siyah</button><button class="themeOption" data-theme-choice="sepia" aria-pressed="false">Sepya</button></div></details>
 
@@ -84,6 +84,19 @@ th,td:first-child{background:var(--cell)}tbody tr.selected,tbody tr:hover{backgr
 <div class="panel"><label>Düğüm / eleman <select id="entity"></select></label><div id="details"></div><p class="extras"><span id="shapeSummary"></span> · Kritik: <span id="critical"></span> · Denge: <span id="bal"></span></p><div hidden><input type="number" id="G" value="1"><input type="number" id="Q" value="1"><input type="number" id="HX" value="1"></div></div>
 <div class="tablescroll"><table><thead><tr><th>Düğüm</th><th>Ux mm</th><th>Uy mm</th><th>Uz mm</th><th>|U| mm</th><th>Rx kN</th><th>Ry kN</th><th>Rz kN</th></tr></thead><tbody id="rows"></tbody></table></div>
 </div></details></div>
+<dialog id="shellLoad" class="loadBox" aria-labelledby="shellLoadTitle">
+<div class="panel"><h2 id="shellLoadTitle">Kabuk yükleri: Düzgün alan yükü</h2>
+<label>Kabuk seçimi (Ctrl/Shift ile çoklu seçim) <select id="shellLoadSelection" multiple size="7" style="display:block;width:100%;margin:5px 0"></select></label>
+<button id="shellLoadAll">Tümünü seç</button> <button id="shellLoadNone">Seçimi temizle</button>
+<p id="shellLoadScope" aria-live="polite"></p>
+<fieldset><legend>Yük tanımı</legend>
+<label>Yük paterni <select id="shellLoadCase"></select></label>
+<label>İşlem <select id="shellLoadAction"><option value="replace">Değiştir</option><option value="add">Mevcuda ekle</option><option value="remove">Kaldır</option></select></label>
+</fieldset><fieldset id="shellLoadValues"><legend>Yük değeri</legend>
+<label>Yön <select id="shellLoadDirection"><option value="gravity">Yerçekimi (global -Z)</option><option value="gx">Global X</option><option value="gy">Global Y</option><option value="gz">Global Z</option></select></label>
+<label>Büyüklük <input type="number" id="shellLoadValue" value="0" step="any"> kN/m²</label>
+</fieldset><p id="shellLoadPreview"></p><p id="shellLoadError" role="alert"></p></div>
+<div class="editActions"><button id="shellLoadCancel">Vazgeç</button><button id="shellLoadApply">Uygula</button></div></dialog>
 <dialog id="frameLoad" class="loadBox" aria-labelledby="frameLoadTitle">
 <div class="panel"><h2 id="frameLoadTitle">Çubuk yükü ata</h2><p id="frameLoadScope"></p>
 <fieldset><legend>Yük tanımı</legend>
@@ -146,6 +159,7 @@ function draw(){
  const g=extent(), gs=g.span/6, ox=g.lo[0]-gs,oy=g.lo[1]-gs,zz=g.lo[2];for(let i=0;i<=8;i++){const x=ox+i*gs,y=oy+i*gs;stroke(project([x,oy,zz]),project([x,oy+8*gs,zz]),paint.grid,1);stroke(project([ox,y,zz]),project([ox+8*gs,y,zz]),paint.grid,1)}
  const axes=[[1.3,0,0,'X',paint.axisX],[0,1.3,0,'Y',paint.axisY],[0,0,1.3,'Z',paint.axisZ]];
  for(const [x,y,z,label,col] of axes){const end=project([x,y,z]);stroke(project([0,0,0]),end,col,2);ctx.fillStyle=col;ctx.font='11px system-ui';ctx.fillText(label,end[0]+4,end[1]-4)}
+ drawShellOverlays(solved.model);
  const nodes=Object.fromEntries(solved.model.nodes.map(n=>[n.id,n]));
  for(const m of solved.model.members){
   const a=nodes[m.i].xyz,b=nodes[m.j].xyz,pa=project(a),pb=project(b), active=frameSelection.has(m.id)||selected==='m'+m.id;
@@ -403,7 +417,7 @@ function apply(){
   switch(currentGrid){
    case 'nodes':d.nodes=rows.map(([i,x,y,z,b])=>{if(!/^[01]{6}$/.test(b))throw Error('Mesnet alanına tam altı karakter girin: ankastre 111111, serbest 000000. Sıra: UX UY UZ RX RY RZ.');return {id:ident(i),xyz:[x,y,z].map(number),fixity:[...b].map(x=>x==='1')}});break;
    case 'members':d.members=rows.map(([id,i,j,k,m,s,v])=>({id:ident(id),i:ident(i),j:ident(j),kind:k||'Çubuk',material:key(m),section:key(s),...(v?{vecxz:v.split(',').map(x=>number(x.trim()))}:{})}));break;
-   case 'cases':{const old=d.cases;d.cases=Object.create(null);for(const [n] of rows)set(d.cases,key(n),Object.hasOwn(old,n)?old[n]:{});for(const k of Object.keys(d.memberloads||{}))if(!Object.hasOwn(d.cases,k))delete d.memberloads[k];for(const [k,c] of Object.entries(d.combos||{})){for(const s of Object.keys(c))if(!Object.hasOwn(d.cases,s))delete c[s];if(!Object.keys(c).length)delete d.combos[k]};break;}
+   case 'cases':{const old=d.cases;d.cases=Object.create(null);for(const [n] of rows)set(d.cases,key(n),Object.hasOwn(old,n)?old[n]:{});for(const type of ['memberloads','shellloads'])for(const k of Object.keys(d[type]||{}))if(!Object.hasOwn(d.cases,k))delete d[type][k];for(const [k,c] of Object.entries(d.combos||{})){for(const s of Object.keys(c))if(!Object.hasOwn(d.cases,s))delete c[s];if(!Object.keys(c).length)delete d.combos[k]};break;}
    case 'combos':d.combos=Object.create(null);for(const [c,k,v] of rows){const n=key(c);d.combos[n]??=Object.create(null);set(d.combos[n],req(k),number(v))};break;
    case 'nodal':for(const k of Object.keys(d.cases))d.cases[k]=Object.create(null);for(const [c,i,...v] of rows){const s=req(c);set(d.cases[s],ident(i),v.map(number))};break;
    case 'element':d.memberloads=Object.create(null);for(const [c,i,t,at,...v] of rows){const s=req(c);if(!['uniform','point'].includes(t))throw Error('Yük türü uniform veya point olmalı.');(d.memberloads[s]??=[]).push({id:ident(i),type:t,...(t==='point'?{at:number(at)}:{}),v:v.map(number)})};break;
@@ -542,6 +556,7 @@ function paintDraft(){
  if(drawMode){let st=snapStep();const cnt=Math.min(45,Math.ceil(5/zoom));for(let i=-cnt;i<=cnt;i++){const q=i*st,limit=cnt*st;
   stroke(project(atPlane(q,-limit)),project(atPlane(q,limit)),i===0?paint.gridMajor:paint.grid,1);
   stroke(project(atPlane(-limit,q)),project(atPlane(limit,q)),i===0?paint.gridMajor:paint.grid,1);}}
+ drawShellOverlays(draft);
  const axis=$('plane').value==='XY'?2:1,level=planeLevel();
  for(const m of draft.members){const a=nodes.get(m.i),b=nodes.get(m.j);if(!a||!b)continue;
   const p=project(a.xyz),q=project(b.xyz),active=frameSelection.has(m.id)||selected==='m'+m.id, on=!drawMode||[a,b].every(n=>Math.abs(n.xyz[axis]-level)<1e-8);
@@ -638,17 +653,17 @@ function buttons(){
  $('redoTool').disabled=!real||!redone.length;
 }
 function clearHistory(){deleted=[];redone=[];buttons();}
-function keyboardLocked(e){return $('ed').open||$('definitionEditor').open||$('solveError').open||$('supportEditor').open||$('frameLoad').open||(e.target instanceof Element&&!!e.target.closest('input,select,textarea,[contenteditable="true"]'));}
+function keyboardLocked(e){return $('ed').open||$('definitionEditor').open||$('solveError').open||$('supportEditor').open||$('frameLoad').open||$('shellLoad').open||(e.target instanceof Element&&!!e.target.closest('input,select,textarea,[contenteditable="true"]'));}
 function removeSelection(){
  if($('deleteTool').disabled)return;
  const id=+selected.slice(1), d=structuredClone(draft), nodes=new Set(),isMember=selected[0]==='m';
  if(isMember){
   const m=d.members.find(q=>q.id===id);if(!m)return;
   d.members=d.members.filter(q=>q.id!==id);
-  for(const n of [m.i,m.j])if(!d.members.some(q=>q.i===n||q.j===n))nodes.add(n);
+  for(const n of [m.i,m.j])if(!d.members.some(q=>q.i===n||q.j===n)&&!(d.shells||[]).some(q=>q.nodes.includes(n)))nodes.add(n);
   for(const k of Object.keys(d.memberloads||{}))d.memberloads[k]=d.memberloads[k].filter(q=>q.id!==id);
  }else{
-  if(d.members.some(m=>m.i===id||m.j===id)){msg('Düğüm bağlı: önce ona bağlı çubukları silin.');return}
+  if(d.members.some(m=>m.i===id||m.j===id)||(d.shells||[]).some(s=>s.nodes.includes(id))){msg('Düğüm bağlı: önce ona bağlı çubukları silin.');return}
   nodes.add(id);
  }
  d.nodes=d.nodes.filter(n=>!nodes.has(n.id));
@@ -692,6 +707,70 @@ $('deleteTool').onclick=removeSelection;$('undoTool').onclick=undoDelete;$('redo
 $('errorButton').onclick=()=>$('solveError').showModal();$('closeSolveError').onclick=()=>$('solveError').close();
 
 
+// BEGIN shell bulk load operation (pure, exercised by tests/test_shell_bulk_loads.cjs)
+function assignShellLoads(source,{ids,lc,action,dir,value}){
+ const selected=new Set(ids), known=new Set((source.shells||[]).map(s=>s.id));
+ if(!Object.hasOwn(source.cases,lc)||!['add','replace','remove'].includes(action)||!selected.size||[...selected].some(id=>!known.has(id)))throw Error('Geçersiz patern veya kabuk seçimi.');
+ const d=structuredClone(source);
+ const old=(d.shellloads||{})[lc]||[];
+ const rows=action==='add'?old.slice():old.filter(r=>!selected.has(r.id));
+ if(action!=='remove'){
+  if(typeof value!=='number'||!Number.isFinite(value)||value===0||Math.abs(value)>1e12)throw Error('Sıfırdan farklı, sonlu yük büyüklüğü girin.');
+  if(!['gravity','gx','gy','gz'].includes(dir)||(dir==='gravity'&&value<=0))throw Error('Yönü ve yük işaretini denetleyin.');
+  const v=[0,0,0];v[dir==='gravity'?2:'xyz'.indexOf(dir[1])]=dir==='gravity'?-value:value;
+  for(const id of selected)rows.push({id,v:v.slice()});
+ }
+ if(rows.length>10000)throw Error('Yük satırı sınırı aşıldı.');
+ d.shellloads??=Object.create(null);
+ if(rows.length)d.shellloads[lc]=rows;else delete d.shellloads[lc];
+ return d;
+}
+// END shell bulk load operation
+let highlightedShells=new Set();
+function drawShellOverlays(model){
+ const nodes=new Map(model.nodes.map(n=>[n.id,n.xyz]));
+ for(const s of (draft.shells||[])){
+  const xyz=s.nodes.map(id=>nodes.get(id));if(xyz.some(x=>!x))continue;
+  const selected=highlightedShells.has(s.id), p=xyz.map(project);
+  ctx.beginPath();ctx.moveTo(...p[0]);for(const q of p.slice(1))ctx.lineTo(...q);ctx.closePath();
+  ctx.fillStyle=paint.positiveFill;ctx.fill();ctx.strokeStyle=selected?paint.focus:paint.remote;
+  ctx.lineWidth=selected?2.3:1;ctx.stroke();
+ }
+}
+const shellSelection=() => [...$('shellLoadSelection').selectedOptions].map(o=>Number(o.value));
+function previewShellLoad(){
+ const ids=shellSelection(),lc=$('shellLoadCase').value,act=$('shellLoadAction').value,dir=$('shellLoadDirection').value;
+ highlightedShells=new Set(ids);draw();$('shellLoadApply').disabled=!ids.length;
+ $('shellLoadValues').disabled=act==='remove';
+ $('shellLoadScope').textContent=ids.length+' kabuk seçili; mevcut atama: '+((draft.shellloads||{})[lc]||[]).filter(r=>highlightedShells.has(r.id)).length;
+ const direction=$('shellLoadDirection').selectedOptions[0]?.textContent||'';
+ const operation=$('shellLoadAction').selectedOptions[0]?.textContent||'';
+ $('shellLoadPreview').textContent=lc+' · '+operation+(act==='remove'?' · yalnız seçili kabuklar':(' · '+direction+' · '+$('shellLoadValue').value+' kN/m²; gerçek kabuk yüzeyi (izdüşüm değil).'));
+}
+$('shellLoadMenu').disabled=!real;
+$('shellLoadMenu').onclick=()=>{
+ $('shellLoadMenu').closest('details').open=false;
+ const cases=Object.keys(draft.cases),shells=draft.shells||[];
+ if(drawMode||!cases.length||!shells.length){msg('Seçim modunda en az bir kabuk ve yük paterni olmalı.');return;}
+ $('shellLoadSelection').replaceChildren(...shells.map(s=>new Option('Kabuk '+s.id,''+s.id)));
+ $('shellLoadCase').replaceChildren(...cases.map(c=>new Option(c,c)));
+ if(cases.includes(chosen))$('shellLoadCase').value=chosen;
+ $('shellLoadAction').value='replace';$('shellLoadDirection').value='gravity';$('shellLoadValue').value='0';
+ $('shellLoadError').textContent='';$('shellLoad').showModal();previewShellLoad();
+};
+for(const id of ['shellLoadSelection','shellLoadCase','shellLoadAction','shellLoadDirection'])$(id).onchange=previewShellLoad;
+$('shellLoadValue').oninput=previewShellLoad;
+for(const [id,v] of [['shellLoadAll',true],['shellLoadNone',false]])$(id).onclick=()=>{for(const o of $('shellLoadSelection').options)o.selected=v;previewShellLoad();};
+$('shellLoad').onclose=()=>{highlightedShells.clear();draw();};
+$('shellLoadCancel').onclick=()=>$('shellLoad').close();
+$('shellLoadApply').onclick=()=>{
+ try{
+  const ids=shellSelection(),lc=$('shellLoadCase').value,action=$('shellLoadAction').value;
+  const d=assignShellLoads(draft,{ids,lc,action,dir:$('shellLoadDirection').value,value:$('shellLoadValue').valueAsNumber});
+  memo('kabuk yükü');draft=d;dirty=true;clearSolveError();$('shellLoad').close();state();updateDraft();
+  msg(ids.length+' kabuk · '+lc+' · '+(action==='remove'?'atamalar kaldırıldı':'alan yükü atandı')+'. Ctrl+Z geri alır.');
+ }catch(e){$('shellLoadError').textContent=e.message;}
+};
 function actualFrames(){const ids=new Set(draft.members.map(m=>m.id));return [...frameSelection].filter(id=>ids.has(id));}
 function frameSelect(ids,mode){
  nodeSelection.clear();if(mode==='replace')frameSelection.clear();
