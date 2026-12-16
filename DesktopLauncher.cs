@@ -1,0 +1,237 @@
+﻿using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+sealed class Desk : Form {
+ readonly bool test;
+ readonly string root = AppDomain.CurrentDomain.BaseDirectory;
+ readonly string log;
+ readonly WebView2 view = new WebView2();
+ readonly Label splash = new Label();
+ Process engine;
+ string service;
+
+ Desk(bool pilot) {
+  test=pilot;log=Path.Combine(root,"DESKTOP-SMOKE.txt");
+  Text="Cerceve Lab | v0.5.1";
+  MinimumSize=new Size(870,590);
+  Size=new Size(1260,840); StartPosition=FormStartPosition.CenterScreen;
+  if(test) { ShowInTaskbar=false; Opacity=0; }
+  splash.Text="Cerceve Lab hazirlaniyor...";splash.Dock=DockStyle.Fill;textAlign();
+  view.Dock=DockStyle.Fill;
+  Controls.Add(view);Controls.Add(splash);
+  Shown+=async (s,e)=>await StartAsync();
+  FormClosed+=(s,e)=>StopEngine();
+ }
+ void textAlign() { splash.TextAlign=ContentAlignment.MiddleCenter; }
+ void StopEngine() {
+  if(engine==null)return;
+  try{if(!engine.HasExited){engine.Kill();engine.WaitForExit(3500);}}catch{}
+  engine.Dispose();engine=null;
+ }
+ static int FreePort() {
+  TcpListener t=new TcpListener(IPAddress.Loopback,0);t.Start();
+  int port=((IPEndPoint)t.LocalEndpoint).Port;t.Stop();return port;
+ }
+ async Task StartAsync() {
+  try {
+   string py=Path.Combine(root,@"runtime\python.exe");
+   string server=Path.Combine(root,@"app\server.py");
+   if(!File.Exists(py)||!File.Exists(server))throw new Exception("ZIP'i klasor yapisini koruyarak cikarin.");
+   string wv=CoreWebView2Environment.GetAvailableBrowserVersionString();
+   if(String.IsNullOrWhiteSpace(wv))throw new Exception("Bu Windows'ta Microsoft Edge WebView2 Runtime bulunamadi.");
+   int port=FreePort();service="http://127.0.0.1:"+port+"/";
+   ProcessStartInfo sp=new ProcessStartInfo(py,"\""+server+"\" --port "+port);
+   sp.UseShellExecute=false;sp.CreateNoWindow=true;sp.WorkingDirectory=root;
+   sp.EnvironmentVariables.Remove("PYTHONHOME");sp.EnvironmentVariables.Remove("PYTHONPATH");
+   sp.EnvironmentVariables["PYTHONUTF8"]="1";
+   engine=Process.Start(sp);
+   string html=await WaitReady();
+   if(!html.Contains("OpenSeesPy"))throw new Exception("Yerel cozucu arayuzu gecersiz.");
+   string appData=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"CerceveLab",test?"WebView2-test":"WebView2");
+   CoreWebView2Environment env=await CoreWebView2Environment.CreateAsync(null,appData,new CoreWebView2EnvironmentOptions("--disable-background-networking --no-first-run"));
+   await view.EnsureCoreWebView2Async(env);
+   CoreWebView2 core=view.CoreWebView2;
+   core.Settings.AreDefaultContextMenusEnabled=false;
+   core.Settings.AreDevToolsEnabled=false;
+   core.NavigationStarting+=(s,e)=>{if(e.Uri!=null&&!e.Uri.StartsWith(service,StringComparison.Ordinal))e.Cancel=true;};
+   core.NewWindowRequested+=(s,e)=>e.Handled=true;
+   core.PermissionRequested+=(s,e)=>e.State=CoreWebView2PermissionState.Deny;
+   core.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All);
+   core.WebResourceRequested+=(s,e)=>{
+    if(!e.Request.Uri.StartsWith(service,StringComparison.Ordinal)&&!e.Request.Uri.StartsWith("blob:"+service,StringComparison.Ordinal))
+     e.Response=env.CreateWebResourceResponse(new MemoryStream(),403,"Forbidden","Content-Type: text/plain");
+   };
+   var arrived=new TaskCompletionSource<bool>();
+   core.NavigationCompleted+=(s,e)=>arrived.TrySetResult(e.IsSuccess);
+   core.Navigate(service);
+   var done=await Task.WhenAny(arrived.Task,Task.Delay(14000));
+   if(done!=arrived.Task||!await arrived.Task)throw new Exception("Yerel arayuz yuklenemedi.");
+   splash.Visible=false;view.BringToFront();
+   if(test)await SelfTest(core,wv);
+  }catch(Exception ex) {
+   if(test){File.WriteAllText(log,"FAIL: "+ex.ToString(),new UTF8Encoding(false));Environment.ExitCode=2;Close();}
+   else {StopEngine();MessageBox.Show(this,ex.Message,"Cerceve Lab acilamadi",MessageBoxButtons.OK,MessageBoxIcon.Error);Close();}
+  }
+ }
+ async Task<string> WaitReady() {
+  for(int i=0;i<70;i++){
+   if(engine.HasExited)throw new Exception("Gomulu cozucu baslatilamadi: "+engine.ExitCode);
+   try{using(WebClient c=new WebClient()){c.Proxy=null;return await c.DownloadStringTaskAsync(new Uri(service));}}
+   catch(WebException){}
+   await Task.Delay(90);
+  }
+  throw new Exception("Yerel cozucu yanit vermedi.");
+ }
+
+ async Task ClickGrid(CoreWebView2 core,double a,double b) {
+  string js="(()=>{let r=view.getBoundingClientRect(), p=project(atPlane("+a.ToString(System.Globalization.CultureInfo.InvariantCulture)+","+b.ToString(System.Globalization.CultureInfo.InvariantCulture)+"));return [Math.round(p[0]+r.left),Math.round(p[1]+r.top)]})()";
+  string[] xy=(await core.ExecuteScriptAsync(js)).Trim('[',']').Split(',');
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent","{\"type\":\"mouseMoved\",\"x\":"+xy[0]+",\"y\":"+xy[1]+"}");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent","{\"type\":\"mousePressed\",\"x\":"+xy[0]+",\"y\":"+xy[1]+",\"button\":\"left\",\"clickCount\":1}");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent","{\"type\":\"mouseReleased\",\"x\":"+xy[0]+",\"y\":"+xy[1]+",\"button\":\"left\",\"clickCount\":1}");
+ }
+ async Task AssertJs(CoreWebView2 core,string js,string title){
+  string r=await core.ExecuteScriptAsync(js);
+  if(r!="true")throw new Exception(title+": "+r);
+ }
+ async Task DrawSmoke(CoreWebView2 core) {
+  await core.ExecuteScriptAsync("document.querySelector('[data-command=new]').click()");
+  await ClickGrid(core,0,0);await ClickGrid(core,0,0);
+  await AssertJs(core,"draft.members.length===0 && !!first && document.querySelector('#feedback').textContent.includes('Sıfır')","zero length");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent","{\"type\":\"keyDown\",\"key\":\"Escape\",\"windowsVirtualKeyCode\":27}");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent","{\"type\":\"keyUp\",\"key\":\"Escape\",\"windowsVirtualKeyCode\":27}");
+  await AssertJs(core,"first===null && draft.nodes.length===0","Escape removes draft endpoint");
+  await ClickGrid(core,0,0);await ClickGrid(core,3,0);
+  await AssertJs(core,"draft.members.length===1 && draft.nodes.length===2 && draft.nodes[1].xyz.join(',')==='3,0,0'","XY creates exact 3m beam");
+  await ClickGrid(core,3,0);await ClickGrid(core,0,0);
+  await AssertJs(core,"draft.members.length===1 && draft.nodes.length===2 && document.querySelector('#feedback').textContent.includes('Tekrarlı')","reject reversed duplicate and preserve shared node identities");
+  await core.ExecuteScriptAsync("document.querySelector('#plane').value='XZ';document.querySelector('#plane').dispatchEvent(new Event('change'))");
+  await ClickGrid(core,3,0);await ClickGrid(core,3,2);
+  await AssertJs(core,"draft.members.length===2 && draft.nodes.length===3 && draft.members[1].i===draft.nodes[1].id && draft.nodes[2].xyz.join(',')==='3,0,2'","XZ and existing joint snap");
+  await core.ExecuteScriptAsync(@"(()=>{
+    const e=k=>document.querySelector('button[data-grid='+k+']').click();
+    const cells=()=>[...document.querySelectorAll('#edTable tbody tr')].map(r=>[...r.querySelectorAll('input')]);
+    const apply=()=>document.querySelector('#apply').click();
+    e('members');document.querySelectorAll('#edTable tbody tr')[1].querySelector('button').click();apply();
+    e('nodes');document.querySelectorAll('#edTable tbody tr')[2].querySelector('button').click();cells()[0][4].value='111111';apply();
+    e('materials');cells()[0][1].value='200000000';cells()[0][2].value='76923000';apply();
+    e('sections');const s=cells().find(r=>r[0].value===draft.members[0].section);s[1].value='.01';s[2].value='.0001';s[3].value='.0001';s[4].value='.00025';apply();
+    e('nodal');document.querySelector('#addRow').click();const l=cells()[0];['G','2','0','0','-10','0','0','0'].forEach((x,i)=>l[i].value=x);apply();
+    document.querySelector('#run').click();
+  })()");
+  for(int i=0;i<100;i++){if(await core.ExecuteScriptAsync("!document.querySelector('#run').disabled")=="true")break;await Task.Delay(55);}
+  await AssertJs(core,"!dirty && Math.abs(solved.results.G.u[2][2]+.0045)<1e-10 && Math.abs(solved.results.G.sections[1][0].v[4]-30)<1e-8","drawn model exact -4.5 mm and +30 kNm");
+  await core.ExecuteScriptAsync("setDisplay('force');document.querySelector('#diagramMode').value='4';draw()");
+  await AssertJs(core,"diagramAudit[0].values[0]>29.99","drawn model force diagram");
+  File.WriteAllText(Path.Combine(root,"DRAWN-FIXTURE.json"),await core.ExecuteScriptAsync("draft"),new UTF8Encoding(false));
+  File.WriteAllText(Path.Combine(root,"DRAWN-DESKTOP-RESULTS.json"),await core.ExecuteScriptAsync("solved.results"),new UTF8Encoding(false));
+  await core.ExecuteScriptAsync("setDisplay('model');document.querySelector('#view').focus()");
+  await ClickGrid(core,1.5,0);
+  await AssertJs(core,"selected==='m1' && !document.querySelector('#deleteTool').disabled","scene select enables deletion");
+  await core.ExecuteScriptAsync("document.querySelector('button[data-grid=nodes]').click();document.querySelector('#edTable input').focus()");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent","{\"type\":\"keyDown\",\"key\":\"Delete\",\"windowsVirtualKeyCode\":46}");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent","{\"type\":\"keyUp\",\"key\":\"Delete\",\"windowsVirtualKeyCode\":46}");
+  await AssertJs(core,"draft.members.length===1 && document.querySelector('#ed').open","Delete protected while typing in modal");
+  await core.ExecuteScriptAsync("document.querySelector('#discard').click();document.querySelector('#view').focus()");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent","{\"type\":\"keyDown\",\"key\":\"Delete\",\"windowsVirtualKeyCode\":46}");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent","{\"type\":\"keyUp\",\"key\":\"Delete\",\"windowsVirtualKeyCode\":46}");
+  await AssertJs(core,"draft.members.length===0 && draft.nodes.length===0 && dirty && !document.querySelector('#undoTool').disabled && Object.keys(draft.cases.G).length===0 && document.querySelector('#peak').textContent==='—'","Delete removed orphan assignments and stale results");
+  await core.ExecuteScriptAsync("document.querySelector('#run').click()");
+  for(int i=0;i<100;i++){if(await core.ExecuteScriptAsync("document.querySelector('#solveError').open")=="true")break;await Task.Delay(55);}
+  await AssertJs(core,"document.querySelector('#solveError').open && document.querySelector('#solveErrorText').textContent.includes('Önce en az bir çubuk')","failed solve diagnostic visible");
+  await core.ExecuteScriptAsync("document.querySelector('#closeSolveError').click();document.querySelector('#view').focus()");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent","{\"type\":\"keyDown\",\"key\":\"z\",\"modifiers\":2,\"windowsVirtualKeyCode\":90}");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent","{\"type\":\"keyUp\",\"key\":\"z\",\"modifiers\":2,\"windowsVirtualKeyCode\":90}");
+  await AssertJs(core,"draft.members.length===1 && draft.nodes.length===2 && draft.cases.G[2][2]===-10 && draft.nodes[0].fixity.every(Boolean)","Ctrl+Z restores load and support");
+  await core.ExecuteScriptAsync("document.querySelector('#run').click()");
+  for(int i=0;i<100;i++){if(await core.ExecuteScriptAsync("!document.querySelector('#run').disabled")=="true")break;await Task.Delay(55);}
+  await AssertJs(core,"!dirty && Math.abs(solved.results.G.u[2][2]+.0045)<1e-10 && Math.abs(solved.results.G.sections[1][0].v[4]-30)<1e-8","undo and re-solve exact");
+ }
+ async Task SelfTest(CoreWebView2 core,string wv) {
+  string js=@"(() => {
+   const expect=(condition,message)=>{if(!condition)throw Error(message)};
+   (async()=>{try{
+    expect(document.querySelectorAll('.menu summary').length===5,'five menus');
+    expect(document.querySelector('#view').width>20,'canvas');
+    expect(document.querySelector('#peak').textContent.endsWith(' mm'),'displacements');
+    document.querySelector('button[data-grid=nodes]').click();
+    expect(document.querySelector('#ed').open,'node editor');
+    let x=document.querySelectorAll('#edTable tbody tr')[1].querySelectorAll('input')[1];
+    x.value='6.1';document.querySelector('#apply').click();
+    expect(document.querySelector('#modelState').textContent.includes('sonuç eski'),'stale marker');
+    document.querySelector('#run').click();
+    for(let k=0;k<80&&document.querySelector('#run').disabled;k++)await new Promise(r=>setTimeout(r,50));
+    expect(document.querySelector('#feedback').textContent.includes('güncellendi'),'live solve');
+    expect(!document.querySelector('#modelState').textContent.includes('sonuç eski'),'results fresh');
+    let e=document.querySelector('#entity');e.value='m1';e.dispatchEvent(new Event('change'));
+    const model={version:1,nodes:[{id:10,xyz:[0,0,0],fixity:[true,true,true,true,true,true]},{id:20,xyz:[3,0,0],fixity:[false,false,false,false,false,false]}],
+     members:[{id:11,i:10,j:20,kind:'Kiriş',material:'M1',section:'S1',vecxz:[0,0,1]}],materials:{M1:{E:200e6,G:76.923e6}},
+     sections:{S1:{A:.01,Iy:.0001,Iz:.0001,J:.00025,corners:[[-.1,-.1],[.1,.1]]}},
+     cases:{End:{'20':[0,0,-10,0,0,0]},Up:{'20':[0,0,10,0,0,0]}},combos:{Reverse:{End:-1}}};
+    const file=new File([JSON.stringify(model)],'Cantilever.json',{type:'application/json'});
+    const tr=new DataTransfer();tr.items.add(file);const input=document.querySelector('#file');input.files=tr.files;input.dispatchEvent(new Event('change'));
+    for(let i=0;i<100&&!document.querySelector('#feedback').textContent.includes('açıldı ve çözüldü');i++)await new Promise(r=>setTimeout(r,50));
+    expect(document.querySelector('#feedback').textContent.includes('açıldı ve çözüldü'),'real fixture file-import solve: '+document.querySelector('#feedback').textContent);
+    setDisplay('force');const component=document.querySelector('#diagramMode');component.value='4';component.dispatchEvent(new Event('change'));
+    expect(diagramAudit.length===1&&diagramAudit[0].id===11,'3D canvas diagram');
+    expect(JSON.stringify(diagramAudit[0].dir)===JSON.stringify([0,0,1]),'local +z for My');
+    const close=(a,b)=>Math.abs(a-b)<1e-8;
+    expect(close(diagramAudit[0].values[0],30)&&close(diagramAudit[0].values.at(-1),0),'My base +30 kNm and tip 0');
+    expect(diagramAudit[0].firstOffset[2]>0,'positive moment drawn along +z');
+    expect(document.querySelector('#diagramCaption').textContent.includes('30,000'),'positive extent shown');
+    const ca=document.querySelector('#case');ca.value='Reverse';ca.dispatchEvent(new Event('change'));
+    expect(close(diagramAudit[0].values[0],-30)&&diagramAudit[0].firstOffset[2]<0,'negative moment drawn along -z');
+    component.value='2';component.dispatchEvent(new Event('change'));
+    expect(diagramAudit[0].values.every(x=>close(x,10)),'reversed shear +10 kN');
+    const view=document.querySelector('#view'), span=()=>Math.hypot(...diagramAudit[0].start.map((v,i)=>v-diagramAudit[0].end[i]));
+    const size=span();view.dispatchEvent(new WheelEvent('wheel',{deltaY:-120,cancelable:true}));expect(span()>size,'wheel zoom');
+    const end=diagramAudit[0].end.slice();view.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',cancelable:true}));expect(Math.hypot(...end.map((v,i)=>v-diagramAudit[0].end[i]))>1,'orbit reprojection');
+    expect(close(diagramAudit[0].values[0],10),'zoom/orbit preserve engineering values');
+    expect(!document.querySelector('#resultDock').open,'details collapsed by default');
+    await solveCandidate(structuredClone(initial.source),{});fileTitle='Örnek model';state();document.querySelector('#feedback').textContent='';ca.value='G+0.5Q+HX';ca.dispatchEvent(new Event('change'));setDisplay('force');component.value='4';component.dispatchEvent(new Event('change'));document.querySelector('#reset').click();
+    document.documentElement.dataset.smoke='PASS';
+   }catch(e){document.documentElement.dataset.smoke='FAIL '+e.message}})();
+   return 'started';
+  })()";
+  await core.ExecuteScriptAsync(js);
+  for(int i=0;i<100;i++){
+   string status=await core.ExecuteScriptAsync("document.documentElement.dataset.smoke || ''");
+   if(status.Contains("PASS")){
+    await DrawSmoke(core);
+    using(var evidence=File.Create(Path.Combine(root,"VIEWPORT.png")))await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,evidence);
+    File.WriteAllText(log,"PASS: real embedded WebView2 "+wv+"; app window, five menu groups, 3D canvas, node edit, stale indicator and actual re-solve, real custom cantilever JSON import, in-model My +/-30 kNm and Vz +10 kN / local axes, wheel zoom, orbit and collapsed optional details. Trusted viewport mouse clicks, Escape, degenerate/duplicate reject, XY and XZ existing-node snap, assigned material/support/load, drawn model -4.5 mm / +30 kNm. Scene-select/Delete, protects editing, clears orphan loads and stale results, diagnostic dialog on failure, Ctrl+Z restores and exact re-solve. No external browser tab.\r\n",new UTF8Encoding(false));
+    Close();return;
+   }
+   if(status.Contains("FAIL"))throw new Exception(status);
+   await Task.Delay(70);
+  }
+  throw new Exception("UI interaction test timed out.");
+ }
+ [STAThread]
+ static void Main(string[] args) {
+  if(args.Length>0 && args[0]=="--batch"){
+   if(args.Length!=3){Environment.ExitCode=2;return;}
+   try{
+    string root=AppDomain.CurrentDomain.BaseDirectory;
+    string batch=Path.Combine(root,@"app\batch.py"),py=Path.Combine(root,@"runtime\python.exe");
+    string m=Path.GetFullPath(args[1]),o=Path.GetFullPath(args[2]);
+    ProcessStartInfo p=new ProcessStartInfo(py,"\""+batch+"\" \""+m+"\" \""+o+"\"");
+    p.UseShellExecute=false;p.CreateNoWindow=true;
+    p.EnvironmentVariables.Remove("PYTHONHOME");p.EnvironmentVariables.Remove("PYTHONPATH");
+    using(Process q=Process.Start(p)){q.WaitForExit();Environment.ExitCode=q.ExitCode;}
+   }catch{Environment.ExitCode=2;}
+   return;
+  }
+  Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
+  Application.Run(new Desk(Array.IndexOf(args,"--ui-self-test")>=0));
+ }
+}

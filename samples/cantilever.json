@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": 1,
+      "xyz": [
+        0,
+        0,
+        0
+      ],
+      "fixity": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "id": 2,
+      "xyz": [
+        3,
+        0,
+        0
+      ],
+      "fixity": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    }
+  ],
+  "members": [
+    {
+      "id": 1,
+      "i": 1,
+      "j": 2,
+      "kind": "Kiriş",
+      "material": "Steel",
+      "section": "Beam",
+      "vecxz": [
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "materials": {
+    "Steel": {
+      "E": 200000000,
+      "G": 76923000
+    }
+  },
+  "sections": {
+    "Beam": {
+      "A": 0.01,
+      "Iy": 0.0001,
+      "Iz": 0.0001,
+      "J": 0.00025
+    }
+  },
+  "cases": {
+    "G": {
+      "2": [
+        0,
+        0,
+        -10,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "combos": {},
+  "memberloads": {}
+}
