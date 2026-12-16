@@ -78,5 +78,3 @@ def preview_lines(result, case, disp_scale=1, diagram_scale=0.01, component=5):
         records=row['sections'][str(m['id'])]
         diagrams.append([a]+[add(add(a,mul(e,r['x'])),mul(normal,r['v'][component]*diagram_scale)) for r in records]+[b])
     return displaced,diagrams
-
-

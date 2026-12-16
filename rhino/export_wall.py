@@ -46,4 +46,3 @@ def main():
               (len(model['nodes']),len(model['shells']),model['shells'][0]['thickness']))
 
 if __name__=='__main__': main()
-

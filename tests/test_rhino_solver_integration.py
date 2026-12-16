@@ -48,6 +48,3 @@ class Integration(unittest.TestCase):
         self.assertLess(errs[-1],.03)
 
 if __name__=='__main__': unittest.main()
-
-
-

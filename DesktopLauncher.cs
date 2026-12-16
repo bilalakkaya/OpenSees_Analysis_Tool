@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -419,6 +419,31 @@ sealed class Desk : Form {
   await AssertJs(core,"!dirty && [solved.results.G.r[1][2]-18,solved.results.G.r[1][1]+5,solved.results.G.r[1][4]+27,solved.results.G.r[1][5]+3.75,solved.results.G.r[3][2]-52,solved.results.G.r[3][3]-104,solved.results.G.r[3][4]+78,solved.results.H.r[3][2]-26,solved.results.H.r[1][2]].every(x=>Math.abs(x)<1e-8)","native horizontal/skew vertical/local equilibrium and true span loads");
  }
 
+ async Task ShellAndRectangleSmoke(CoreWebView2 core) {
+  await core.ExecuteScriptAsync(@"(async()=>{
+   const xyz=[[0,0,0],[2,0,0],[2,1,0],[0,1,0],[4,0,0],[6,0,0],[6,1,0],[4,1,0]];
+   const m={version:2,nodes:xyz.map((xyz,i)=>({id:i+1,xyz,fixity:Array(6).fill(i===0||i===3||i===4||i===7)})),
+    members:[],shells:[{id:1,nodes:[1,2,3,4],material:'Steel',thickness:.08},{id:2,nodes:[5,6,7,8],material:'Steel',thickness:.08}],
+    materials:{Steel:{E:30e6,G:12e6}},sections:{},cases:{G:{}},combos:{}};
+   await solveCandidate(m,{});setDisplay('model');document.querySelector('#reset').click();window.qaShellReady=true;
+  })()");
+  for(int i=0;i<100;i++){if(await core.ExecuteScriptAsync("window.qaShellReady===true")=="true")break;await Task.Delay(55);}
+  await AssertJs(core,"window.qaShellReady===true && drawnShells.length===2","two-shell fixture ready");
+  await ClickElement(core,"'#shellPick'");
+  await ClickWorld(core,"[1,.5,0]",0);await ClickWorld(core,"[5,.5,0]",2);
+  await AssertJs(core,"highlightedShells.has(1)&&highlightedShells.has(2)&&highlightedShells.size===2","native viewport shell Ctrl multiselect");
+  await core.ExecuteScriptAsync("document.querySelector('#shellLoadMenu').click()");
+  await AssertJs(core,"document.querySelector('#shellLoad').open && shellSelection().length===2","native shell selection carried into dialog");
+  await core.ExecuteScriptAsync("document.querySelector('#shellLoadValue').value='3';document.querySelector('#shellLoadApply').click();document.querySelector('#run').click()");
+  for(int i=0;i<100;i++){if(await core.ExecuteScriptAsync("!document.querySelector('#run').disabled")=="true")break;await Task.Delay(55);}
+  await AssertJs(core,"!dirty && Math.abs(Object.values(solved.results.G.r).reduce((q,r)=>q+r[2],0)-12)<1e-7","native shell pressure equilibrium");
+  await ClickElement(core,"'.menu details:nth-of-type(2) summary'");await ClickElement(core,"'[data-grid=sections]'");await ClickElement(core,"'#definitionAdd'");
+  await core.ExecuteScriptAsync("document.querySelector('#definition-name').value='QA RECT'; for(const [id,value] of [['width','200'],['depth','300']]){const el=document.querySelector('#definition-'+id);el.value=value;el.dispatchEvent(new Event('input'));}");
+  await AssertJs(core,"document.querySelector('#definitionFields svg') !== null","rectangular section axis preview");
+  await ClickElement(core,"'#definitionApply'");await ClickElement(core,"'#definitionCancel'");
+  await AssertJs(core,"Math.abs(draft.sections['QA RECT'].A-.06)<1e-12 && draft.sections['QA RECT'].shape==='rectangular'","native width/depth to geometry");
+ }
+
  async Task MultiSupportSmoke(CoreWebView2 core) {
   await core.ExecuteScriptAsync("document.querySelector('[data-command=new]').click();document.querySelector('#plane').value='XY';document.querySelector('#plane').dispatchEvent(new Event('change'));document.querySelector('#gridStep').value='0.5';document.querySelector('#gridStep').dispatchEvent(new Event('change'));");
   await ClickGrid(core,0,0);await ClickGrid(core,1.5,0);await ClickGrid(core,1.5,0);await ClickGrid(core,3,0);
@@ -589,8 +614,9 @@ sealed class Desk : Form {
    if(qaUpdateRequests!=1)throw new Exception("Native Help menu did not deliver one explicit update request.");
 
     await DefinitionsRedoSmoke(core);
+    await ShellAndRectangleSmoke(core);
     using(var evidence=File.Create(Path.Combine(root,"VIEWPORT.png")))await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,evidence);
-    File.WriteAllText(log,"PASS: real embedded WebView2 "+wv+"; app window, six menu groups, opt-in Help event (no network in test), 3D canvas, node edit, stale indicator and actual re-solve, real custom cantilever JSON import, in-model My +/-30 kNm and Vz +10 kN / local axes, wheel zoom, orbit and collapsed optional details. Trusted viewport mouse clicks, Escape, degenerate/duplicate reject, XY and XZ existing-node snap, assigned material/support/load, drawn model -4.5 mm / +30 kNm. Scene-select/Delete, protects editing, clears orphan loads and stale results, diagnostic dialog on failure, Ctrl+Z restores and exact re-solve. Esc exits idle drawing, additive Ctrl/Shift joints and Shift-drag box, protected UI input, group supports and atomic undo, exact fixed-fixed verification. Multi-frame uniform/point load dialogs, Gravity signs, scoped add/replace/remove/undo and 3D equilibrium verified. Native light/black/sepia menu, true black, persisted sepia, identical result hashes. Native Ctrl+Y restores group load/support operations; material and section dialogs preserve IDs, validate definitions, and preserve expected solve results. No external browser tab.\r\n",new UTF8Encoding(false));
+    File.WriteAllText(log,"PASS: real embedded WebView2 "+wv+"; app window, six menu groups, opt-in Help event (no network in test), 3D canvas, node edit, stale indicator and actual re-solve, real custom cantilever JSON import, in-model My +/-30 kNm and Vz +10 kN / local axes, wheel zoom, orbit and collapsed optional details. Trusted viewport mouse clicks, Escape, degenerate/duplicate reject, XY and XZ existing-node snap, assigned material/support/load, drawn model -4.5 mm / +30 kNm. Scene-select/Delete, protects editing, clears orphan loads and stale results, diagnostic dialog on failure, Ctrl+Z restores and exact re-solve. Esc exits idle drawing, additive Ctrl/Shift joints and Shift-drag box, protected UI input, group supports and atomic undo, exact fixed-fixed verification. Multi-frame uniform/point load dialogs, Gravity signs, scoped add/replace/remove/undo and 3D equilibrium verified. Native light/black/sepia menu, true black, persisted sepia, identical result hashes. Native Ctrl+Y restores group load/support operations; material and section dialogs preserve IDs, validate definitions, and preserve expected solve results. Native rectangular section and multi-shell pressure equilibrium verified. No external browser tab.\r\n",new UTF8Encoding(false));
     Close();return;
    }
    if(status.Contains("FAIL"))throw new Exception(status);

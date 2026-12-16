@@ -75,4 +75,3 @@ def main():
     print("%s maximum displacement: %.6g mm; cyan displaced chords, orange Mz" % (case,result['results'][case]['maxmm']))
 
 if __name__=='__main__': main()
-

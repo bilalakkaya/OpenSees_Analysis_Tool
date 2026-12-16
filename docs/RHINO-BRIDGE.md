@@ -23,3 +23,17 @@ solve again; no background solve is triggered. Diagram and displacement
 scales are for visualization, and the drawn displaced chords are not
 interpolated beam deflection curves.
 
+### Assemble and solve without editing node numbers by hand
+
+For a validated base JSON model, save an assignment JSON such as
+`{"joints":{"1":17},"supports":{"4":[true,true,true,true,true,true]}}`.
+The first mapping means fragment node 1 shares existing model joint 17;
+coordinates must coincide. The second sets fixities (UX, UY, UZ, RX, RY, RZ)
+on a new node. Generate a new model, open it in the desktop tool, select its
+shells, assign loads, and solve:
+
+    python rhino/assemble_wall.py base.json wall.json assignments.json combined.json
+
+Only explicitly identified coincident nodes are shared. This command does not
+infer connections or imprint frame-shell intersections. Check the support
+layout before solving.

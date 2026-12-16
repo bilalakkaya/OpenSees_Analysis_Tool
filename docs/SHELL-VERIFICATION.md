@@ -31,4 +31,3 @@ Run from the repository root in Windows PowerShell:
 
     $env:PYTHONPATH='app'
     py -3.12 -m unittest discover -s tests -p test_shell.py -v
-

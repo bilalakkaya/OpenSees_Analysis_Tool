@@ -19,4 +19,3 @@ assert.deepEqual(remove.shellloads.G,[{id:3,v:[0,0,-2]}]);
 for(const variants of [{lc:'BAD'},{ids:[99]},{ids:[]},{value:NaN},{value:0},{value:-1},{dir:'lz'}])
  assert.throws(()=>assign(m,{...a,...variants}));
 console.log('PASS: UI JavaScript syntax, 2-shell overwrite/add/remove, unrelated loads/cases kept, global axes, deduplication and invalid input.');
-
