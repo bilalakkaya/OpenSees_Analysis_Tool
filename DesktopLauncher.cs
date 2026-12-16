@@ -138,24 +138,76 @@ sealed class Desk : Form {
   throw new Exception("Yerel cozucu yanit vermedi.");
  }
 
- async Task ClickGrid(CoreWebView2 core,double a,double b) {
+ async Task ClickGrid(CoreWebView2 core,double a,double b,int flags=0) {
   string js="(()=>{let r=view.getBoundingClientRect(), p=project(atPlane("+a.ToString(System.Globalization.CultureInfo.InvariantCulture)+","+b.ToString(System.Globalization.CultureInfo.InvariantCulture)+"));return [Math.round(p[0]+r.left),Math.round(p[1]+r.top)]})()";
   string[] xy=(await core.ExecuteScriptAsync(js)).Trim('[',']').Split(',');
   await core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent","{\"type\":\"mouseMoved\",\"x\":"+xy[0]+",\"y\":"+xy[1]+"}");
-  await core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent","{\"type\":\"mousePressed\",\"x\":"+xy[0]+",\"y\":"+xy[1]+",\"button\":\"left\",\"clickCount\":1}");
-  await core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent","{\"type\":\"mouseReleased\",\"x\":"+xy[0]+",\"y\":"+xy[1]+",\"button\":\"left\",\"clickCount\":1}");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent","{\"type\":\"mousePressed\",\"x\":"+xy[0]+",\"y\":"+xy[1]+",\"modifiers\":"+flags+",\"button\":\"left\",\"clickCount\":1}");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent","{\"type\":\"mouseReleased\",\"x\":"+xy[0]+",\"y\":"+xy[1]+",\"modifiers\":"+flags+",\"button\":\"left\",\"clickCount\":1}");
  }
  async Task AssertJs(CoreWebView2 core,string js,string title){
   string r=await core.ExecuteScriptAsync(js);
   if(r!="true")throw new Exception(title+": "+r);
  }
+
+
+ async Task ShiftBox(CoreWebView2 core,double a,double b,double aa,double bb) {
+  string j="(()=>{const r=view.getBoundingClientRect(),p=project(atPlane("+a.ToString(System.Globalization.CultureInfo.InvariantCulture)+","+b.ToString(System.Globalization.CultureInfo.InvariantCulture)+")),q=project(atPlane("+aa.ToString(System.Globalization.CultureInfo.InvariantCulture)+","+bb.ToString(System.Globalization.CultureInfo.InvariantCulture)+"));return [Math.round(r.left+p[0]),Math.round(r.top+p[1]),Math.round(r.left+q[0]),Math.round(r.top+q[1])]})()";
+  string[] xy=(await core.ExecuteScriptAsync(j)).Trim('[',']').Split(',');
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent","{\"type\":\"mousePressed\",\"x\":"+xy[0]+",\"y\":"+xy[1]+",\"modifiers\":8,\"button\":\"left\",\"buttons\":1,\"clickCount\":1}");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent","{\"type\":\"mouseMoved\",\"x\":"+xy[2]+",\"y\":"+xy[3]+",\"modifiers\":8,\"buttons\":1}");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent","{\"type\":\"mouseReleased\",\"x\":"+xy[2]+",\"y\":"+xy[3]+",\"modifiers\":8,\"button\":\"left\",\"clickCount\":1}");
+ }
+
+ async Task MultiSupportSmoke(CoreWebView2 core) {
+  await core.ExecuteScriptAsync("document.querySelector('[data-command=new]').click();document.querySelector('#plane').value='XY';document.querySelector('#plane').dispatchEvent(new Event('change'));document.querySelector('#gridStep').value='0.5';document.querySelector('#gridStep').dispatchEvent(new Event('change'));");
+  await ClickGrid(core,0,0);await ClickGrid(core,1.5,0);await ClickGrid(core,1.5,0);await ClickGrid(core,3,0);
+  await AssertJs(core,"drawMode && first===null && draft.members.length===2 && draft.nodes.length===3","two-span draw before Escape");
+  await core.ExecuteScriptAsync("document.querySelector('#gridStep').focus()");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent","{\"type\":\"keyDown\",\"key\":\"Escape\",\"windowsVirtualKeyCode\":27}");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent","{\"type\":\"keyUp\",\"key\":\"Escape\",\"windowsVirtualKeyCode\":27}");
+  await AssertJs(core,"drawMode","Escape must not leave drawing while editing a grid input");
+  await core.ExecuteScriptAsync("view.focus()");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent","{\"type\":\"keyDown\",\"key\":\"Escape\",\"windowsVirtualKeyCode\":27}");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent","{\"type\":\"keyUp\",\"key\":\"Escape\",\"windowsVirtualKeyCode\":27}");
+  await AssertJs(core,"!drawMode && document.querySelector('#selectTool').getAttribute('aria-pressed')==='true'","Escape exits drawing even with no pending segment");
+  await ClickGrid(core,0,0);await ClickGrid(core,3,0,2);
+  await AssertJs(core,"nodeSelection.size===2 && nodeSelection.has(1) && nodeSelection.has(3) && document.querySelector('#nodeCount').textContent.includes('2') && document.querySelector('#deleteTool').disabled","native Ctrl additive and count separate from delete");
+  await ClickGrid(core,3,0,2);
+  await AssertJs(core,"nodeSelection.size===1 && nodeSelection.has(1)","native Ctrl toggles selected joint");
+  await ClickGrid(core,3,0,8);
+  await AssertJs(core,"nodeSelection.size===2","native Shift click adds");
+  await ClickGrid(core,3,0,2);
+  await ShiftBox(core,2.7,-.3,3.3,.3);
+  await AssertJs(core,"nodeSelection.size===2 && nodeSelection.has(1) && nodeSelection.has(3) && document.querySelector('#marquee').hidden","native Shift drag adds only the endpoint in the box");
+  await core.ExecuteScriptAsync("document.querySelector('#supportTool').click();document.querySelector('#supportFixed').click();document.querySelector('#supportApply').click()");
+  await AssertJs(core,"draft.nodes[0].fixity.every(Boolean) && draft.nodes[2].fixity.every(Boolean) && draft.nodes[1].fixity.every(x=>!x)","six restrained DOFs on exactly selected two end joints");
+  await core.ExecuteScriptAsync("view.focus()");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent","{\"type\":\"keyDown\",\"key\":\"z\",\"modifiers\":2,\"windowsVirtualKeyCode\":90}");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent","{\"type\":\"keyUp\",\"key\":\"z\",\"modifiers\":2,\"windowsVirtualKeyCode\":90}");
+  await AssertJs(core,"draft.nodes.every(n=>n.fixity.every(x=>!x)) && nodeSelection.size===2","native Ctrl+Z undoes whole support group atomically");
+  await core.ExecuteScriptAsync(@"(()=>{
+    document.querySelector('#supportTool').click();document.querySelector('#supportFixed').click();document.querySelector('#supportApply').click();
+    const e=k=>document.querySelector('button[data-grid='+k+']').click();
+    const cells=()=>[...document.querySelectorAll('#edTable tbody tr')].map(r=>[...r.querySelectorAll('input')]);
+    const apply=()=>document.querySelector('#apply').click();
+    e('materials');cells()[0][1].value='200000000';cells()[0][2].value='76923000';apply();
+    e('sections');const s=cells().find(r=>r[0].value===draft.members[0].section);s[1].value='.01';s[2].value='.0001';s[3].value='.0001';s[4].value='.00025';apply();
+    e('nodal');document.querySelector('#addRow').click();const l=cells()[0];['G','2','0','0','-10','0','0','0'].forEach((x,i)=>l[i].value=x);apply();
+    document.querySelector('#run').click();
+  })()");
+  for(int i=0;i<100;i++){if(await core.ExecuteScriptAsync("!document.querySelector('#run').disabled")=="true")break;await Task.Delay(55);}
+  await AssertJs(core,"!dirty && Math.abs(solved.results.G.u[2][2]+.0000703125)<1e-10 && Math.abs(solved.results.G.r[1][2]-5)<1e-8 && Math.abs(solved.results.G.r[3][2]-5)<1e-8","two assigned supports solve: fixed-fixed point load -0.0703125 mm and +5 kN each");
+ }
+
  async Task DrawSmoke(CoreWebView2 core) {
   await core.ExecuteScriptAsync("document.querySelector('[data-command=new]').click()");
   await ClickGrid(core,0,0);await ClickGrid(core,0,0);
   await AssertJs(core,"draft.members.length===0 && !!first && document.querySelector('#feedback').textContent.includes('Sıfır')","zero length");
   await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent","{\"type\":\"keyDown\",\"key\":\"Escape\",\"windowsVirtualKeyCode\":27}");
   await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent","{\"type\":\"keyUp\",\"key\":\"Escape\",\"windowsVirtualKeyCode\":27}");
-  await AssertJs(core,"first===null && draft.nodes.length===0","Escape removes draft endpoint");
+  await AssertJs(core,"first===null && !drawMode && draft.nodes.length===0","Escape exits drawing and clears endpoint");
+  await core.ExecuteScriptAsync("document.querySelector('#drawTool').click()");
   await ClickGrid(core,0,0);await ClickGrid(core,3,0);
   await AssertJs(core,"draft.members.length===1 && draft.nodes.length===2 && draft.nodes[1].xyz.join(',')==='3,0,0'","XY creates exact 3m beam");
   await ClickGrid(core,3,0);await ClickGrid(core,0,0);
@@ -253,8 +305,9 @@ sealed class Desk : Form {
    string status=await core.ExecuteScriptAsync("document.documentElement.dataset.smoke || ''");
    if(status.Contains("PASS")){
     await DrawSmoke(core);
+    await MultiSupportSmoke(core);
     using(var evidence=File.Create(Path.Combine(root,"VIEWPORT.png")))await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,evidence);
-    File.WriteAllText(log,"PASS: real embedded WebView2 "+wv+"; app window, five menu groups, 3D canvas, node edit, stale indicator and actual re-solve, real custom cantilever JSON import, in-model My +/-30 kNm and Vz +10 kN / local axes, wheel zoom, orbit and collapsed optional details. Trusted viewport mouse clicks, Escape, degenerate/duplicate reject, XY and XZ existing-node snap, assigned material/support/load, drawn model -4.5 mm / +30 kNm. Scene-select/Delete, protects editing, clears orphan loads and stale results, diagnostic dialog on failure, Ctrl+Z restores and exact re-solve. No external browser tab.\r\n",new UTF8Encoding(false));
+    File.WriteAllText(log,"PASS: real embedded WebView2 "+wv+"; app window, five menu groups, 3D canvas, node edit, stale indicator and actual re-solve, real custom cantilever JSON import, in-model My +/-30 kNm and Vz +10 kN / local axes, wheel zoom, orbit and collapsed optional details. Trusted viewport mouse clicks, Escape, degenerate/duplicate reject, XY and XZ existing-node snap, assigned material/support/load, drawn model -4.5 mm / +30 kNm. Scene-select/Delete, protects editing, clears orphan loads and stale results, diagnostic dialog on failure, Ctrl+Z restores and exact re-solve. Esc exits idle drawing, additive Ctrl/Shift joints and Shift-drag box, protected UI input, group supports and atomic undo, exact fixed-fixed verification. No external browser tab.\r\n",new UTF8Encoding(false));
     Close();return;
    }
    if(status.Contains("FAIL"))throw new Exception(status);

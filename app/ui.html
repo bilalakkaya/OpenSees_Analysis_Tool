@@ -4,7 +4,8 @@
 body{margin:0;background:#e7e7e7;color:var(--text);font:12px "Segoe UI",Arial,sans-serif}main{height:100dvh;display:flex;flex-direction:column;min-width:650px}h2{font-size:12px;margin:0 0 7px}p{margin:0}button,select,input{font:inherit}button,select,input[type=number]{color:inherit;background:#fafafa;border:1px solid #9fa6af;border-radius:1px;padding:3px 6px}button{cursor:pointer}button:hover{background:#d7e6f8;border-color:#5481b0}button:disabled{opacity:.55}
 .menu{z-index:9;display:flex;position:relative;gap:1px;background:#f2f2f2;border-bottom:1px solid #b8b8b8;padding:2px 4px}.menu summary{padding:4px 9px;list-style:none;cursor:pointer}.menu summary:hover,.menu details[open] summary{background:#d7e6f8}.menu details{position:relative}.menu details>div{position:absolute;min-width:220px;padding:3px;background:#f6f6f6;border:1px solid #999;box-shadow:2px 3px 6px #0003;display:grid}.menu button{text-align:left;background:none;border:1px solid transparent;padding:5px}.menu button:hover{background:#d7e6f8;border-color:#9fb9d8}
 .layout{display:flex;flex-direction:column;flex:1;overflow:hidden}.viewport{min-height:0;display:flex;flex-direction:column;flex:1}.tool{background:#e6e6e6;border-top:1px solid white;border-bottom:1px solid #a7a7a7;display:flex;gap:6px;align-items:center;padding:4px 6px;flex-wrap:wrap}.tool label{display:flex;gap:4px;align-items:center}.tool .sep{height:21px;border-left:1px solid #aaa;margin:0 2px}.tool input[type=range]{width:65px;accent-color:#2565a3}.tool output{min-width:27px;text-align:right}.tool input[type=number]{width:57px}#drawTool[aria-pressed="true"],#selectTool[aria-pressed="true"]{background:#c7ddf1;border-color:#4c77a3}.stage canvas.drawing{cursor:crosshair}.tool button.viewButton{min-width:30px}
-.stage{position:relative;min-height:0;flex:1;background:white;overflow:hidden;border:1px solid #888;margin:2px}.stage canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}.stage canvas:active{cursor:grabbing}.caption{position:absolute;left:7px;top:6px;background:#ffffffe8;font-size:12px;padding:2px 5px;pointer-events:none}.caption strong{margin-top:3px;display:block}.key{position:absolute;right:6px;bottom:6px;background:#fffffff0;border:1px solid #b8b8b8;padding:4px 6px;pointer-events:none}.key b{color:#1b50a1}.key strong{color:#a9362b}
+.stage{position:relative;min-height:0;flex:1;background:white;overflow:hidden;border:1px solid #888;margin:2px}.stage canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}#marquee{position:absolute;border:1px dotted #285d9d;background:#4c8fd32a;pointer-events:none}#nodeCount{padding:0 5px;white-space:nowrap}.supportDofs{display:grid;grid-template-columns:repeat(3,minmax(45px,1fr));gap:9px;margin:9px 0}.supportDofs label{display:flex;align-items:center;gap:5px}.supportBox{width:min(94vw,410px)}.supportBox .editActions{flex-wrap:wrap}
+.stage canvas:active{cursor:grabbing}.caption{position:absolute;left:7px;top:6px;background:#ffffffe8;font-size:12px;padding:2px 5px;pointer-events:none}.caption strong{margin-top:3px;display:block}.key{position:absolute;right:6px;bottom:6px;background:#fffffff0;border:1px solid #b8b8b8;padding:4px 6px;pointer-events:none}.key b{color:#1b50a1}.key strong{color:#a9362b}
 .status{min-height:23px;background:#e6e6e6;border-top:1px solid #aaa;display:flex;align-items:center;gap:8px;padding:2px 6px;overflow:hidden;white-space:nowrap}.status span{border-right:1px solid #aaa;padding-right:8px}.status #feedback{flex:1;overflow:hidden;text-overflow:ellipsis}.status .units{font-weight:600}
 details.results{flex:none;margin:0 2px;background:#f0f0f0;border:1px solid #aaa}details.results>summary{padding:4px;cursor:pointer;background:#ddd}.dock{display:grid;grid-template-columns:265px minmax(0,1fr);max-height:200px;overflow:auto}.panel{padding:8px}.keyval{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #d4d4d4;padding:3px 0}.keyval b{font-weight:500;text-align:right}.extras{font-size:11px;color:#555}.tablescroll,.editScroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}th,td{padding:4px 6px;border:1px solid #ccc}th,td:first-child{background:#ececec}th:first-child,td:first-child{text-align:left}tbody tr{cursor:pointer}tbody tr.selected,tbody tr:hover{background:#dbe9f7}
 dialog{color:var(--text);background:#eee;border:1px solid #757575;width:min(94vw,1080px);max-height:84vh;padding:0}dialog::backdrop{background:#0005}.editScroll{max-height:57vh}.editScroll input{width:100%;min-width:85px;background:white;color:#222;border:1px solid #aaa;padding:3px}.editActions{padding:8px;display:flex;gap:7px}#edErr{color:#a32116}[hidden]{display:none!important}
@@ -22,7 +23,7 @@ dialog{color:var(--text);background:#eee;border:1px solid #757575;width:min(94vw
 
 <div class="layout"><section class="viewport" aria-label="3B model görünümü">
 <div class="tool" role="toolbar" aria-label="Görünüm ve analiz">
-<button id="selectTool" aria-pressed="true" title="Seç">↖ Seç</button><button id="deleteTool" title="Seçili elemanı sil (Delete)" disabled>× Sil</button><button id="undoTool" title="Son silmeyi geri al (Ctrl+Z)" disabled>↶ Geri al</button><button id="drawTool" aria-pressed="false" title="İki noktayla çubuk çiz">╱ Çubuk çiz</button><span class="sep"></span>
+<button id="selectTool" aria-pressed="true" title="Seç">↖ Seç</button><button id="deleteTool" title="Seçili elemanı sil (Delete)" disabled>× Sil</button><button id="undoTool" title="Son silme veya mesnet atamasını geri al (Ctrl+Z)" disabled>↶ Geri al</button><button id="supportTool" title="Seçili düğümlere mesnet ata" disabled>Mesnet ata…</button><span id="nodeCount" aria-live="polite">0 düğüm</span><button id="drawTool" aria-pressed="false" title="İki noktayla çubuk çiz">╱ Çubuk çiz</button><span class="sep"></span>
 <button id="run" title="Doğrusal statik çöz">▶ Çöz</button><span class="sep"></span>
 <button class="viewButton" id="reset" title="İzometrik görünüm ve tüm modeli göster">3B</button><button class="viewButton" id="plan" title="XY üst görünüş">XY</button><button class="viewButton" id="front" title="XZ ön görünüş">XZ</button><button class="viewButton" id="zoomIn" title="Yakınlaş">＋</button><button class="viewButton" id="zoomOut" title="Uzaklaş">−</button><span class="sep"></span>
 <label>Yük <select id="case"></select></label><label>Göster <select id="display"><option value="model">Model</option><option value="deform">Deforme şekil</option><option value="force">Kesit tesirleri</option></select></label>
@@ -30,13 +31,14 @@ dialog{color:var(--text);background:#eee;border:1px solid #757575;width:min(94vw
 <label id="forceControl" hidden>Tesir <select id="diagramMode"><option value="0">N</option><option value="1">Vy</option><option value="2">Vz</option><option value="3">T</option><option value="4">My</option><option value="5" selected>Mz</option><option value="6">σx min</option><option value="7">σx maks</option></select></label><label id="amplControl" hidden>Ölçek <input id="ampl" type="number" min=".1" max="4" value="1" step=".1"></label>
 </div>
 <div class="tool" id="drawingControls" hidden><label>Düzlem <select id="plane"><option>XY</option><option>XZ</option></select></label><label id="levelLabel">Sabit koordinat <input id="level" type="number" value="0" step="0.5"></label><label>Izgara m <input id="gridStep" type="number" min=".1" max="100" value="1" step=".1"></label><label>Malzeme <select id="drawMat"></select></label><label>Kesit <select id="drawSec"></select></label><span>Izgara/düğüm yakala · Esc: iptal</span></div><div class="stage"><canvas id="view" tabindex="0" aria-label="3B model ve kesit tesirleri; oklar ve sürükleme ile döndürün, tekerlek ile yakınlaşın."></canvas>
-<div class="caption"><span id="caseNote"></span><strong id="diagramCaption"></strong></div><div class="key" id="diagramLegend" hidden><b>━ Pozitif</b> &nbsp; <strong>━ Negatif</strong> · Yerel eksenler</div>
+<div id="marquee" hidden aria-hidden="true"></div><div class="caption"><span id="caseNote"></span><strong id="diagramCaption"></strong></div><div class="key" id="diagramLegend" hidden><b>━ Pozitif</b> &nbsp; <strong>━ Negatif</strong> · Yerel eksenler</div>
 </div>
 </section>
 <details class="results" id="resultDock"><summary>Sonuç ayrıntıları / düğüm tablosu</summary><div class="dock">
 <div class="panel"><label>Düğüm / eleman <select id="entity"></select></label><div id="details"></div><p class="extras"><span id="shapeSummary"></span> · Kritik: <span id="critical"></span> · Denge: <span id="bal"></span></p><div hidden><input type="number" id="G" value="1"><input type="number" id="Q" value="1"><input type="number" id="HX" value="1"></div></div>
 <div class="tablescroll"><table><thead><tr><th>Düğüm</th><th>Ux mm</th><th>Uy mm</th><th>Uz mm</th><th>|U| mm</th><th>Rx kN</th><th>Ry kN</th><th>Rz kN</th></tr></thead><tbody id="rows"></tbody></table></div>
 </div></details></div>
+<dialog id="supportEditor" class="supportBox" aria-labelledby="supportTitle"><div class="panel"><h2 id="supportTitle">Mesnet ata</h2><p id="supportInfo"></p><div id="supportDofs" class="supportDofs"></div><p id="supportWarn" role="alert"></p></div><div class="editActions"><button id="supportFixed">Ankastre (6 serbestlik kısıtlı)</button><button id="supportFree">Serbest (kısıt yok)</button><button id="supportCancel">Vazgeç</button><button id="supportApply">Uygula</button></div></dialog>
 <dialog id="solveError" aria-labelledby="solveErrorTitle"><div class="panel"><h2 id="solveErrorTitle">Analiz tamamlanamadı</h2><p id="solveErrorText" style="white-space:pre-wrap;user-select:text"></p></div><div class="editActions"><button id="closeSolveError">Kapat</button></div></dialog>
 <div class="status"><button id="errorButton" hidden>Hata ayrıntısı…</button><span id="modelState"></span><span id="peak" title="Gerçek en büyük deplasman"></span><span id="feedback" aria-live="polite"></span><span id="mode"></span><span class="units">kN, m</span></div>
 </main><script>
@@ -103,7 +105,7 @@ function draw(){
   }
  }
  for(const n of solved.model.nodes){
-   const a=project(n.xyz),b=project(add(n.xyz,mul(row.u[n.id].slice(0,3),scale))),active=selected==='n'+n.id;
+   const a=project(n.xyz),b=project(add(n.xyz,mul(row.u[n.id].slice(0,3),scale))),active=nodeSelection.has(n.id)||selected==='n'+n.id;
    ctx.fillStyle=active?'#cc6600':n.fixed?'#444':'#667a90';
    if(n.fixed){ctx.fillRect(a[0]-4,a[1]-4,8,8)}else{ctx.beginPath();ctx.arc(...b,active?5:3,0,Math.PI*2);ctx.fill()}
    drawnNodes.push({id:n.id,p:b});drawnNodes.push({id:n.id,p:a});
@@ -126,33 +128,55 @@ function update(){
   $('details').innerHTML=kv('Düğüm',id)+kv('Ux / Uy / Uz (mm)',u.slice(0,3).map(x=>fmt(x*1000)).join(' / '))+
       kv('Fx / Fy / Fz yükü (kN)',f?f.slice(0,3).map(x=>fmt(x)).join(' / '):'—')+
       kv('Rx / Ry / Rz (kN)',r?r.slice(0,3).map(x=>fmt(x)).join(' / '):'Serbest düğüm');
- }else{
+ }else if(selected[0]==='m'){
   const m=solved.model.members.find(x=>x.id===id), f=row.f[id], labels=['Fx','Fy','Fz','Mx','My','Mz'];
   $('details').innerHTML=kv(m.kind+' '+id,'Düğüm '+m.i+' → '+m.j)+kv('Yerel uç kuvvetleri','I / J')+
     labels.map((l,i)=>kv(l+(i<3?' (kN)':' (kNm)'),fmt(f[i])+' / '+fmt(f[i+6]))).join('');
- }
+ }else $('details').textContent='';
  $('rows').innerHTML=solved.model.nodes.map(n=>{
-  const u=row.u[n.id].slice(0,3), rr=row.r[n.id], on=selected==='n'+n.id;
+  const u=row.u[n.id].slice(0,3), rr=row.r[n.id], on=nodeSelection.has(n.id)||selected==='n'+n.id;
   return '<tr tabindex="0" data-id="'+n.id+'" class="'+(on?'selected':'')+'"><td>'+n.id+(n.fixed?' · ankastre':'')+'</td>'+[...u,Math.hypot(...u)].map(x=>'<td>'+fmt(x*1000)+'</td>').join('')+(rr?rr.slice(0,3).map(x=>'<td>'+fmt(x)+'</td>').join(''):'<td>—</td><td>—</td><td>—</td>')+'</tr>';
  }).join('');
  const cf=solved.model.combos[chosen];
  $('caseNote').textContent=cf?'Doğrusal süperpozisyon: '+Object.entries(cf).map(([k,v])=>v+' × '+k).join(' + '):'Tek yük hali: '+chosen;
  draw();
 }
-function select(x){selected=x;$('entity').value=x;update()}
+function select(x){
+ nodeSelection.clear();
+ if(x&&x[0]==='n')nodeSelection.add(+x.slice(1));
+ selected=x;$('entity').value=x;update()
+}
+function nodeSelect(ids,mode){
+ if(mode==='replace')nodeSelection.clear();
+ for(const id of ids){
+  if(mode==='toggle'&&nodeSelection.has(id))nodeSelection.delete(id);
+  else nodeSelection.add(id);
+ }
+ const last=[...nodeSelection].at(-1);
+ selected=last===undefined?'':'n'+last;
+ if(!selected&&!dirty){$('entity').value='';$('details').innerHTML='';buttons();draw();return}
+ $('entity').value=selected;update();
+}
 function distance(p,a,b){const d=sub(b,a),p0=sub(p,a),dd=dot(d,d),k=dd?Math.max(0,Math.min(1,dot(d,p0)/dd)):0;return Math.hypot(...sub(p,add(a,mul(d,k))))}
-view.addEventListener('pointerdown',e=>{if(drawMode){view.focus();return}try{view.setPointerCapture(e.pointerId)}catch{}view._orig=[e.clientX,e.clientY,yaw,pitch]});
-view.addEventListener('pointermove',e=>{if(drawMode){ghost=targetAt(e);draw();return}if(!view._orig)return;const [x,y,a,b]=view._orig;yaw=a+(e.clientX-x)*.009;pitch=Math.max(-1.35,Math.min(1.35,b+(e.clientY-y)*.009));draw()});
-view.addEventListener('pointercancel',()=>{view._orig=null});
-view.addEventListener('pointerup',e=>{if(drawMode){place(targetAt(e));return}const q=view._orig;view._orig=null;if(!q||Math.hypot(e.clientX-q[0],e.clientY-q[1])>5)return;
+view.addEventListener('pointerdown',e=>{if(drawMode){view.focus();return}try{view.setPointerCapture(e.pointerId)}catch{}view._orig=[e.clientX,e.clientY,yaw,pitch,e.shiftKey]});
+view.addEventListener('pointermove',e=>{if(drawMode){ghost=targetAt(e);draw();return}if(!view._orig)return;const [x,y,a,b,box]=view._orig;if(box){showMarquee(x,y,e.clientX,e.clientY);return}yaw=a+(e.clientX-x)*.009;pitch=Math.max(-1.35,Math.min(1.35,b+(e.clientY-y)*.009));draw()});
+view.addEventListener('pointercancel',()=>{view._orig=null;$('marquee').hidden=true});
+view.addEventListener('pointerup',e=>{if(drawMode){place(targetAt(e));return}const q=view._orig;view._orig=null;$('marquee').hidden=true;if(!q)return;
+ const drag=Math.hypot(e.clientX-q[0],e.clientY-q[1])>5;
+ if(drag){if(q[4]){
+   const r=view.getBoundingClientRect(),bb=boxOf(q[0]-r.left,q[1]-r.top,e.clientX-r.left,e.clientY-r.top);
+   const ids=new Set(drawnNodes.filter(n=>n.p[0]>=bb.x&&n.p[0]<=bb.x+bb.w&&n.p[1]>=bb.y&&n.p[1]<=bb.y+bb.h).map(n=>n.id));
+   nodeSelect(ids,'add');
+ }return;}
  const box=view.getBoundingClientRect(),p=[e.clientX-box.left,e.clientY-box.top];
  const nd=drawnNodes.map(x=>[Math.hypot(...sub(p,x.p)),x.id]).sort((a,b)=>a[0]-b[0])[0];
- if(nd?.[0]<11){select('n'+nd[1]);return}
+ if(nd?.[0]<11){nodeSelect([nd[1]],e.ctrlKey||e.metaKey?'toggle':e.shiftKey?'add':'replace');return}
+ if(e.ctrlKey||e.metaKey||e.shiftKey)return;
  const ln=drawnLines.map(x=>[distance(p,x.a,x.b),x.id]).sort((a,b)=>a[0]-b[0])[0];
- if(ln?.[0]<12)select('m'+ln[1]);
+ if(ln?.[0]<12)select('m'+ln[1]);else nodeSelect([],'replace');
 });
 view.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.42,Math.min(3,zoom*Math.exp(-e.deltaY*.0015)));draw()},{passive:false});
-view.addEventListener('keydown',e=>{const k=e.key;if(drawMode){if(k==='Escape'){e.preventDefault();cancelDraft();}return}if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','-','='].includes(k))return;e.preventDefault();if(k==='ArrowLeft')yaw-=.13;if(k==='ArrowRight')yaw+=.13;if(k==='ArrowUp')pitch=Math.min(1.35,pitch+.13);if(k==='ArrowDown')pitch=Math.max(-1.35,pitch-.13);if(k==='+'||k==='=')zoom=Math.min(3,zoom*1.15);if(k==='-')zoom=Math.max(.42,zoom/1.15);draw()});
+view.addEventListener('keydown',e=>{const k=e.key;if(drawMode)return;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','-','='].includes(k))return;e.preventDefault();if(k==='ArrowLeft')yaw-=.13;if(k==='ArrowRight')yaw+=.13;if(k==='ArrowUp')pitch=Math.min(1.35,pitch+.13);if(k==='ArrowDown')pitch=Math.max(-1.35,pitch-.13);if(k==='+'||k==='=')zoom=Math.min(3,zoom*1.15);if(k==='-')zoom=Math.max(.42,zoom/1.15);draw()});
 $('reset').onclick=()=>{yaw=-.65;pitch=.32;zoom=1;draw()};
 $('entity').onchange=()=>select($('entity').value);
 $('case').onchange=()=>{chosen=$('case').value;update()};
@@ -218,7 +242,7 @@ function apply(){
   const d=structuredClone(draft), rows=[...tbody.rows].map(r=>[...r.querySelectorAll('input')].map(x=>x.value.trim())).filter(x=>x.some(Boolean));
   const req=c=>{const n=key(c);if(!Object.hasOwn(d.cases,n))throw Error(c+' yük durumu tanımlı değil.');return n};
   switch(currentGrid){
-   case 'nodes':d.nodes=rows.map(([i,x,y,z,b])=>{if(!/^[01]{6}$/.test(b))throw Error('Mesnet alanına altı 0/1 yazın.');return {id:ident(i),xyz:[x,y,z].map(number),fixity:[...b].map(x=>x==='1')}});break;
+   case 'nodes':d.nodes=rows.map(([i,x,y,z,b])=>{if(!/^[01]{6}$/.test(b))throw Error('Mesnet alanına tam altı karakter girin: ankastre 111111, serbest 000000. Sıra: UX UY UZ RX RY RZ.');return {id:ident(i),xyz:[x,y,z].map(number),fixity:[...b].map(x=>x==='1')}});break;
    case 'members':d.members=rows.map(([id,i,j,k,m,s,v])=>({id:ident(id),i:ident(i),j:ident(j),kind:k||'Çubuk',material:key(m),section:key(s),...(v?{vecxz:v.split(',').map(x=>number(x.trim()))}:{})}));break;
    case 'materials':d.materials=Object.create(null);for(const [n,e,g] of rows)set(d.materials,key(n),{E:number(e),G:number(g)});break;
    case 'sections':d.sections=Object.create(null);for(const [n,a,y,z,j,cs] of rows)set(d.sections,key(n),{A:number(a),Iy:number(y),Iz:number(z),J:number(j),...(cs?{corners:cs.split(';').map(q=>q.split(',').map(x=>number(x.trim())))}:{})});break;
@@ -244,7 +268,7 @@ async function readModel(file){
  const m=JSON.parse(await file.text());
  if(m?.version!==1||!Array.isArray(m.nodes)||!Array.isArray(m.members)||!m.materials||!m.sections||!m.cases)throw Error('Sürüm 1 Çerçeve Lab JSON dosyası gerekli.');
  await solveCandidate(m,{});
- clearHistory();clearSolveError();fileTitle=file.name;state();
+ nodeSelection.clear();selected='n'+solved.model.nodes[0].id;clearHistory();clearSolveError();fileTitle=file.name;initOptions();state();update();
 }
 async function solveCandidate(candidate,factors){
  const r=await fetch('/api/solve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:candidate,factors})});
@@ -324,7 +348,7 @@ function blankDraft(){
  clearHistory();clearSolveError();
  const keep=structuredClone(draft);
  draft={version:1,nodes:[],members:[],materials:keep.materials,sections:keep.sections,cases:{G:{}},combos:{},memberloads:{}};
- selected='';dirty=true;fileTitle='Yeni model';state();updateDraft();setTool(true);
+ selected='';nodeSelection.clear();dirty=true;fileTitle='Yeni model';state();updateDraft();setTool(true);
 }
 function targetAt(ev){
  const rect=view.getBoundingClientRect(), p=[ev.clientX-rect.left,ev.clientY-rect.top], level=planeLevel(), axis=$('plane').value==='XY'?2:1;
@@ -350,7 +374,7 @@ function place(point){
  const node=q=>{if(q.id)return q.id;const id=next(d.nodes);d.nodes.push({id,xyz:q.xyz.slice(),fixity:Array(6).fill(false)});return id;};
  const i=node(first),j=node(point),id=next(d.members);
  d.members.push({id,i,j,kind:'Çubuk',material:$('drawMat').value,section:$('drawSec').value});
- clearHistory();clearSolveError();draft=d;selected='m'+id;dirty=true;first=null;ghost=null;state();updateDraft();msg('Çubuk '+id+' eklendi. Sıradaki çubuk için ilk noktayı seçin.');
+ clearHistory();clearSolveError();draft=d;selected='m'+id;nodeSelection.clear();dirty=true;first=null;ghost=null;state();updateDraft();msg('Çubuk '+id+' eklendi. Sıradaki çubuk için ilk noktayı seçin.');
 }
 function paintDraft(){
  const nodes=new Map(draft.nodes.map(n=>[n.id,n]));
@@ -363,7 +387,7 @@ function paintDraft(){
  for(const m of draft.members){const a=nodes.get(m.i),b=nodes.get(m.j);if(!a||!b)continue;
   const p=project(a.xyz),q=project(b.xyz),active=selected==='m'+m.id, on=!drawMode||[a,b].every(n=>Math.abs(n.xyz[axis]-level)<1e-8);
   stroke(p,q,active?'#ad5500':on?'#243340':'#bfc5cc',active?3:1.65);drawnLines.push({id:m.id,a:p,b:q});}
- for(const n of draft.nodes){const p=project(n.xyz),active=selected==='n'+n.id;
+ for(const n of draft.nodes){const p=project(n.xyz),active=nodeSelection.has(n.id)||selected==='n'+n.id;
   ctx.fillStyle=active?'#ad5500':drawMode&&Math.abs(n.xyz[axis]-level)>1e-8?'#bec6ce':'#37506b';
   const it=n.fixity?.some(Boolean)?4:2;ctx.fillRect(p[0]-it,p[1]-it,it*2,it*2);drawnNodes.push({id:n.id,p});}
  if(ghost&&drawMode){const p=project(ghost.xyz);if(first)stroke(project(first.xyz),p,'#1c5ea8',1.5,[5,3]);ctx.strokeStyle='#1c5ea8';ctx.strokeRect(p[0]-5,p[1]-5,10,10);}
@@ -401,18 +425,63 @@ $('zoomOut').onclick=()=>{zoom=Math.max(.42,zoom/1.15);draw()};$('addRow').oncli
 $('selectTool').onclick=()=>setTool(false);$('drawTool').onclick=()=>setTool(true);
 $('plane').onchange=()=>{first=null;ghost=null;orient();draw()};
 $('level').onchange=$('gridStep').onchange=()=>{first=null;ghost=null;draw()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawMode&&!$('ed').open){e.preventDefault();cancelDraft()}});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&drawMode&&!keyboardLocked(e)){
+   e.preventDefault();setTool(false);msg('Çizim kapandı. Seçim modundasınız.');
+ }
+});
 
-let deleted=[];
+let deleted=[],nodeSelection=new Set(),supportTargets=[];
+function boxOf(x,y,xx,yy){return {x:Math.min(x,xx),y:Math.min(y,yy),w:Math.abs(xx-x),h:Math.abs(yy-y)}}
+function showMarquee(x,y,xx,yy){
+ const r=view.getBoundingClientRect(),a=boxOf(x-r.left,y-r.top,xx-r.left,yy-r.top), q=$('marquee');
+ q.hidden=false;Object.assign(q.style,{left:a.x+'px',top:a.y+'px',width:a.w+'px',height:a.h+'px'});
+}
+function actualNodes(){
+ const ids=new Set(draft.nodes.map(n=>n.id));
+ return [...nodeSelection].filter(id=>ids.has(id));
+}
+function memo(type){
+ deleted.push({draft:structuredClone(draft),selected,nodes:[...nodeSelection],type});
+ if(deleted.length>20)deleted.shift();
+}
+function openSupports(){
+ if($('supportTool').disabled)return;
+ supportTargets=actualNodes();const n=draft.nodes.filter(n=>supportTargets.includes(n.id));
+ $('supportInfo').textContent=n.length+' düğüme aynı mesnet atanacak; X, Y, Z koordinatları değişmez.';
+ $('supportWarn').textContent='Karışık (−) olan her serbestliği açıkça seçin veya Ankastre / Serbest kullanın.';
+ const fields=['UX','UY','UZ','RX','RY','RZ'].map((name,j)=>{
+  const values=n.map(a=>!!(a.fixity?.[j]??a.fixed??false));
+  const i=document.createElement('input');i.type='checkbox';i.checked=values.every(Boolean);i.indeterminate=values.some(Boolean)&&!i.checked;
+  const l=document.createElement('label');l.append(i,document.createTextNode(name));return l;
+ });
+ $('supportDofs').replaceChildren(...fields);$('supportEditor').showModal();
+}
+function configSupport(value){
+ for(const x of $('supportDofs').querySelectorAll('input')){x.checked=value;x.indeterminate=false}
+ $('supportWarn').textContent='';
+}
+function assignSupports(){
+ const inputs=[...$('supportDofs').querySelectorAll('input')];
+ if(inputs.some(x=>x.indeterminate)){$('supportWarn').textContent='Karışık kalan serbestlikleri seçin.';return}
+ const bits=inputs.map(x=>x.checked),ids=new Set(supportTargets);
+ if(!ids.size){$('supportEditor').close();return}
+ memo('mesnet');
+ const d=structuredClone(draft);
+ for(const n of d.nodes)if(ids.has(n.id))n.fixity=bits.slice();
+ draft=d;dirty=true;$('supportEditor').close();clearSolveError();state();updateDraft();msg(ids.size+' düğüme mesnet atandı. Ctrl+Z ile geri alabilirsiniz.');
+}
 function buttons(){
- $('deleteTool').disabled=drawMode||!real||!selected||!((selected[0]==='m'&&draft.members.some(m=>m.id===+selected.slice(1)))||(selected[0]==='n'&&draft.nodes.some(n=>n.id===+selected.slice(1))));
+ const ids=actualNodes();$('nodeCount').textContent=ids.length+' düğüm';
+ $('supportTool').disabled=drawMode||!real||!ids.length;
+ $('deleteTool').disabled=ids.length>1||drawMode||!real||!selected||!((selected[0]==='m'&&draft.members.some(m=>m.id===+selected.slice(1)))||(selected[0]==='n'&&draft.nodes.some(n=>n.id===+selected.slice(1))));
  $('undoTool').disabled=!real||!deleted.length;
 }
 function clearHistory(){deleted=[];buttons();}
-function keyboardLocked(e){return $('ed').open||$('solveError').open||(e.target instanceof Element&&!!e.target.closest('input,select,textarea,[contenteditable="true"]'));}
+function keyboardLocked(e){return $('ed').open||$('solveError').open||$('supportEditor').open||(e.target instanceof Element&&!!e.target.closest('input,select,textarea,[contenteditable="true"]'));}
 function removeSelection(){
  if($('deleteTool').disabled)return;
- const id=+selected.slice(1), old=structuredClone(draft), d=structuredClone(draft), nodes=new Set(),isMember=selected[0]==='m';
+ const id=+selected.slice(1), d=structuredClone(draft), nodes=new Set(),isMember=selected[0]==='m';
  if(isMember){
   const m=d.members.find(q=>q.id===id);if(!m)return;
   d.members=d.members.filter(q=>q.id!==id);
@@ -424,13 +493,13 @@ function removeSelection(){
  }
  d.nodes=d.nodes.filter(n=>!nodes.has(n.id));
  for(const loads of Object.values(d.cases))for(const n of nodes)delete loads[n];
- deleted.push({draft:old,selected});if(deleted.length>20)deleted.shift();
- draft=d;selected='';dirty=true;first=null;ghost=null;clearSolveError();state();updateDraft();
+ memo('silme');
+ draft=d;selected='';nodeSelection.clear();dirty=true;first=null;ghost=null;clearSolveError();state();updateDraft();
  msg((isMember?'Çubuk '+id:'Düğüm '+id)+' silindi.'+(isMember&&nodes.size?' Boşta kalan '+nodes.size+' uç düğüm ve atamaları kaldırıldı.':'')+' Geri al: Ctrl+Z.');
 }
 function undoDelete(){
  if(!deleted.length||!real)return;
- const prev=deleted.pop();draft=prev.draft;selected=prev.selected;dirty=true;first=null;ghost=null;clearSolveError();state();updateDraft();msg('Silme geri alındı. Sonuçlar için yeniden çözün.');
+ const prev=deleted.pop();draft=prev.draft;selected=prev.selected;nodeSelection=new Set(prev.nodes);dirty=true;first=null;ghost=null;clearSolveError();state();updateDraft();msg((prev.type==='mesnet'?'Mesnet ataması':'Silme')+' geri alındı. Sonuçlar için yeniden çözün.');
 }
 function clearSolveError(){$('errorButton').hidden=true;$('solveErrorText').textContent='';}
 function showSolveError(error){
@@ -448,6 +517,8 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Delete'&&!$('deleteTool').disabled){e.preventDefault();removeSelection();}
  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!$('undoTool').disabled){e.preventDefault();undoDelete();}
 });
+$('supportTool').onclick=openSupports;$('supportApply').onclick=assignSupports;$('supportCancel').onclick=()=>$('supportEditor').close();
+$('supportFixed').onclick=()=>configSupport(true);$('supportFree').onclick=()=>configSupport(false);
 $('deleteTool').onclick=removeSelection;$('undoTool').onclick=undoDelete;
 $('errorButton').onclick=()=>$('solveError').showModal();$('closeSolveError').onclick=()=>$('solveError').close();
 
