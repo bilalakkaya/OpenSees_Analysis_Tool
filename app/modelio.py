@@ -39,9 +39,9 @@ def vect(x,k):
     return [real(v) for v in x]
 
 def resolve(raw):
-    from engine import cross,unit
+    from engine import basis,cross,unit
     r=obj(raw,dict,8)
-    if r.get('version')!=1: raise ValueError('Desteklenen model şema sürümü 1.')
+    if r.get('version') not in (1,2): raise ValueError('Desteklenen model şema sürümleri 1 ve 2.')
     if set(r)-{'version','nodes','members','materials','sections','cases','combos','memberloads'}:
        raise ValueError('Modelde desteklenmeyen bir alan var. Kabuk bu sürümde desteklenmiyor.')
     nd={};ms={}; secs={}; mats={}
@@ -102,7 +102,16 @@ def resolve(raw):
         for a in obj(rows,list,1500):
             ii=idn(a['id']);tt=a['type']
             if ii not in ms or tt not in ('uniform','point'): raise ValueError('Eleman yükü veya eleman numarası geçersiz.')
-            row=dict(id=ii,type=tt,v=vect(a['v'],3))
+            v=vect(a['v'],3)
+            load_basis=a.get('basis','local')
+            if load_basis not in ('local','global'):
+                raise ValueError('Yük eksen sistemi local veya global olmalı.')
+            if load_basis=='global':
+                if r['version']!=2:
+                    raise ValueError('Global çubuk yükü için model şema sürümü 2 gerekir.')
+                _,axes=basis(ms[ii],nd)
+                v=[sum(x*y for x,y in zip(v,d)) for d in axes]
+            row=dict(id=ii,type=tt,v=v)
             if tt=='point':
                 at=real(a['at'])
                 if not 0<at<1: raise ValueError('Eleman içi tekil yük konumu 0 ile 1 arası (uçta düğüm yükü).')

@@ -159,6 +159,62 @@ sealed class Desk : Form {
   await core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent","{\"type\":\"mouseReleased\",\"x\":"+xy[2]+",\"y\":"+xy[3]+",\"modifiers\":8,\"button\":\"left\",\"clickCount\":1}");
  }
 
+
+ async Task ClickWorld(CoreWebView2 core,string world,int flags) {
+  string js="(()=>{let r=view.getBoundingClientRect(), p=project("+world+");return [Math.round(p[0]+r.left),Math.round(p[1]+r.top)]})()";
+  string[] xy=(await core.ExecuteScriptAsync(js)).Trim('[',']').Split(',');
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent","{\"type\":\"mouseMoved\",\"x\":"+xy[0]+",\"y\":"+xy[1]+"}");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent","{\"type\":\"mousePressed\",\"x\":"+xy[0]+",\"y\":"+xy[1]+",\"modifiers\":"+flags+",\"button\":\"left\",\"clickCount\":1}");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent","{\"type\":\"mouseReleased\",\"x\":"+xy[0]+",\"y\":"+xy[1]+",\"modifiers\":"+flags+",\"button\":\"left\",\"clickCount\":1}");
+ }
+ async Task LoadDialogsSmoke(CoreWebView2 core) {
+  await core.ExecuteScriptAsync(@"(()=>{
+   (async()=>{const xyz=[[0,0,0],[3,0,0],[0,3,0],[3,7,12]],m={
+    version:1,nodes:xyz.map((xyz,n)=>({id:n+1,xyz,fixity:Array(6).fill(n%2===0)})),
+    members:[{id:1,i:1,j:2,kind:'Çubuk',material:'Steel',section:'Bar'},{id:2,i:3,j:4,kind:'Çubuk',material:'Steel',section:'Bar'}],
+    materials:{Steel:{E:200e6,G:76.923e6}},sections:{Bar:{A:.01,Iy:.0001,Iz:.0001,J:.00025}},
+    cases:{G:{},H:{}},combos:{},memberloads:{}};
+    await solveCandidate(m,{});setDisplay('model');document.querySelector('#reset').click();
+    window.loadDialogFixtureReady=true;
+   })();
+  })()");
+  for(int i=0;i<100;i++){if(await core.ExecuteScriptAsync("window.loadDialogFixtureReady===true")=="true")break;await Task.Delay(55);}
+  await AssertJs(core,"window.loadDialogFixtureReady===true","load dialog synthetic fixture solver ready");
+  await ClickWorld(core,"[1.5,0,0]",0);await ClickWorld(core,"[1.5,5,6]",2);
+  await AssertJs(core,"frameSelection.size===2 && frameSelection.has(1) && frameSelection.has(2) && nodeSelection.size===0 && document.querySelector('#deleteTool').disabled","trusted native Ctrl selects both frames without node/delete coupling");
+  await core.ExecuteScriptAsync(@"(()=>{
+   const $=x=>document.getElementById(x);
+   window.setF=(type,c,mode,dir,v,at,go=true)=>{
+    document.querySelector('button[data-frame-load='+type+']').click();
+    $('frameLoadCase').value=c;$('frameLoadAction').value=mode;$('frameLoadDirection').value=dir;
+    $('frameLoadValue').value=v;$('frameLoadAt').value=at;updateFrameLoad();
+    if(go)$('frameLoadApply').click();
+   };
+   setF('uniform','G','replace','gravity',-4,.5);
+  })()");
+  await AssertJs(core,"document.querySelector('#frameLoad').open && document.querySelector('#frameLoadUnit').textContent==='kN/m' && document.querySelector('#frameLoadWarning').textContent.includes('pozitif')","negative Gravity rejected and correct kN/m displayed");
+  await core.ExecuteScriptAsync("document.querySelector('#frameLoadValue').value='4';document.querySelector('#frameLoadApply').click()");
+  await AssertJs(core,"dirty && draft.version===2 && draft.memberloads.G.length===2 && draft.memberloads.G.every(a=>a.basis==='global'&&a.v[2]===-4)","uniform Gravity to selected horizontal and skew frames");
+  await ClickWorld(core,"[1.5,5,6]",0);
+  await core.ExecuteScriptAsync("setF('uniform','H','replace','gz',-2,.5)");
+  await ClickWorld(core,"[1.5,0,0]",0);
+  await core.ExecuteScriptAsync("setF('point','G','replace','ly',5,0)");
+  await AssertJs(core,"document.querySelector('#frameLoad').open && document.querySelector('#frameLoadUnit').textContent==='kN' && document.querySelector('#frameLoadWarning').textContent.includes('x/L')","point x/L rejects endpoint; displays kN");
+  await core.ExecuteScriptAsync("document.querySelector('#frameLoadAt').value='.25';document.querySelector('#frameLoadApply').click();setF('uniform','G','add','gravity',1,.5)");
+  await AssertJs(core,"draft.memberloads.G.filter(x=>x.id===1&&x.type==='uniform').length===2 && draft.memberloads.H.length===1","Add preserves existing selected loads and other case");
+  await core.ExecuteScriptAsync("setF('uniform','G','replace','gravity',6,.5)");
+  await AssertJs(core,"draft.memberloads.G.filter(x=>x.type==='uniform'&&x.id===1).length===1 && draft.memberloads.G.some(x=>x.id===1&&x.type==='uniform'&&x.v[2]===-6) && draft.memberloads.G.some(x=>x.id===1&&x.type==='point') && draft.memberloads.G.some(x=>x.id===2&&x.v[2]===-4) && draft.memberloads.H.length===1","Replace confined to selected member, case, type");
+  await core.ExecuteScriptAsync("setF('uniform','G','remove','gravity',0,.5)");
+  await AssertJs(core,"draft.memberloads.G.length===2 && draft.memberloads.G.some(x=>x.id===1&&x.type==='point') && draft.memberloads.G.some(x=>x.id===2&&x.type==='uniform') && draft.memberloads.H.length===1","Remove confined to selected member, case, type");
+  await core.ExecuteScriptAsync("view.focus()");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent","{\"type\":\"keyDown\",\"key\":\"z\",\"modifiers\":2,\"windowsVirtualKeyCode\":90}");
+  await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent","{\"type\":\"keyUp\",\"key\":\"z\",\"modifiers\":2,\"windowsVirtualKeyCode\":90}");
+  await AssertJs(core,"draft.memberloads.G.length===3 && draft.memberloads.H.length===1","native Ctrl+Z restores scoped assignment");
+  await core.ExecuteScriptAsync("document.querySelector('#run').click()");
+  for(int i=0;i<100;i++){if(await core.ExecuteScriptAsync("!document.querySelector('#run').disabled")=="true")break;await Task.Delay(55);}
+  await AssertJs(core,"!dirty && [solved.results.G.r[1][2]-18,solved.results.G.r[1][1]+5,solved.results.G.r[1][4]+27,solved.results.G.r[1][5]+3.75,solved.results.G.r[3][2]-52,solved.results.G.r[3][3]-104,solved.results.G.r[3][4]+78,solved.results.H.r[3][2]-26,solved.results.H.r[1][2]].every(x=>Math.abs(x)<1e-8)","native horizontal/skew vertical/local equilibrium and true span loads");
+ }
+
  async Task MultiSupportSmoke(CoreWebView2 core) {
   await core.ExecuteScriptAsync("document.querySelector('[data-command=new]').click();document.querySelector('#plane').value='XY';document.querySelector('#plane').dispatchEvent(new Event('change'));document.querySelector('#gridStep').value='0.5';document.querySelector('#gridStep').dispatchEvent(new Event('change'));");
   await ClickGrid(core,0,0);await ClickGrid(core,1.5,0);await ClickGrid(core,1.5,0);await ClickGrid(core,3,0);
@@ -306,8 +362,9 @@ sealed class Desk : Form {
    if(status.Contains("PASS")){
     await DrawSmoke(core);
     await MultiSupportSmoke(core);
+    await LoadDialogsSmoke(core);
     using(var evidence=File.Create(Path.Combine(root,"VIEWPORT.png")))await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,evidence);
-    File.WriteAllText(log,"PASS: real embedded WebView2 "+wv+"; app window, five menu groups, 3D canvas, node edit, stale indicator and actual re-solve, real custom cantilever JSON import, in-model My +/-30 kNm and Vz +10 kN / local axes, wheel zoom, orbit and collapsed optional details. Trusted viewport mouse clicks, Escape, degenerate/duplicate reject, XY and XZ existing-node snap, assigned material/support/load, drawn model -4.5 mm / +30 kNm. Scene-select/Delete, protects editing, clears orphan loads and stale results, diagnostic dialog on failure, Ctrl+Z restores and exact re-solve. Esc exits idle drawing, additive Ctrl/Shift joints and Shift-drag box, protected UI input, group supports and atomic undo, exact fixed-fixed verification. No external browser tab.\r\n",new UTF8Encoding(false));
+    File.WriteAllText(log,"PASS: real embedded WebView2 "+wv+"; app window, five menu groups, 3D canvas, node edit, stale indicator and actual re-solve, real custom cantilever JSON import, in-model My +/-30 kNm and Vz +10 kN / local axes, wheel zoom, orbit and collapsed optional details. Trusted viewport mouse clicks, Escape, degenerate/duplicate reject, XY and XZ existing-node snap, assigned material/support/load, drawn model -4.5 mm / +30 kNm. Scene-select/Delete, protects editing, clears orphan loads and stale results, diagnostic dialog on failure, Ctrl+Z restores and exact re-solve. Esc exits idle drawing, additive Ctrl/Shift joints and Shift-drag box, protected UI input, group supports and atomic undo, exact fixed-fixed verification. Multi-frame uniform/point load dialogs, Gravity signs, scoped add/replace/remove/undo and 3D equilibrium verified. No external browser tab.\r\n",new UTF8Encoding(false));
     Close();return;
    }
    if(status.Contains("FAIL"))throw new Exception(status);

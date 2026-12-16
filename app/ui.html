@@ -5,6 +5,8 @@ body{margin:0;background:#e7e7e7;color:var(--text);font:12px "Segoe UI",Arial,sa
 .menu{z-index:9;display:flex;position:relative;gap:1px;background:#f2f2f2;border-bottom:1px solid #b8b8b8;padding:2px 4px}.menu summary{padding:4px 9px;list-style:none;cursor:pointer}.menu summary:hover,.menu details[open] summary{background:#d7e6f8}.menu details{position:relative}.menu details>div{position:absolute;min-width:220px;padding:3px;background:#f6f6f6;border:1px solid #999;box-shadow:2px 3px 6px #0003;display:grid}.menu button{text-align:left;background:none;border:1px solid transparent;padding:5px}.menu button:hover{background:#d7e6f8;border-color:#9fb9d8}
 .layout{display:flex;flex-direction:column;flex:1;overflow:hidden}.viewport{min-height:0;display:flex;flex-direction:column;flex:1}.tool{background:#e6e6e6;border-top:1px solid white;border-bottom:1px solid #a7a7a7;display:flex;gap:6px;align-items:center;padding:4px 6px;flex-wrap:wrap}.tool label{display:flex;gap:4px;align-items:center}.tool .sep{height:21px;border-left:1px solid #aaa;margin:0 2px}.tool input[type=range]{width:65px;accent-color:#2565a3}.tool output{min-width:27px;text-align:right}.tool input[type=number]{width:57px}#drawTool[aria-pressed="true"],#selectTool[aria-pressed="true"]{background:#c7ddf1;border-color:#4c77a3}.stage canvas.drawing{cursor:crosshair}.tool button.viewButton{min-width:30px}
 .stage{position:relative;min-height:0;flex:1;background:white;overflow:hidden;border:1px solid #888;margin:2px}.stage canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}#marquee{position:absolute;border:1px dotted #285d9d;background:#4c8fd32a;pointer-events:none}#nodeCount{padding:0 5px;white-space:nowrap}.supportDofs{display:grid;grid-template-columns:repeat(3,minmax(45px,1fr));gap:9px;margin:9px 0}.supportDofs label{display:flex;align-items:center;gap:5px}.supportBox{width:min(94vw,410px)}.supportBox .editActions{flex-wrap:wrap}
+.menuCaption{color:#555;font-size:11px;padding:4px 5px 1px}.loadBox{width:min(95vw,470px)}.loadBox fieldset{margin:10px 0;padding:7px;border:1px solid #a6adb5}.loadBox fieldset label{display:grid;grid-template-columns:155px 1fr;align-items:center;gap:3px;margin:3px 0}.loadBox select{max-width:100%}.loadBox input{width:90px}
+#frameCount{padding:0 5px;white-space:nowrap}#frameLoadWarning{color:#a82210}
 .stage canvas:active{cursor:grabbing}.caption{position:absolute;left:7px;top:6px;background:#ffffffe8;font-size:12px;padding:2px 5px;pointer-events:none}.caption strong{margin-top:3px;display:block}.key{position:absolute;right:6px;bottom:6px;background:#fffffff0;border:1px solid #b8b8b8;padding:4px 6px;pointer-events:none}.key b{color:#1b50a1}.key strong{color:#a9362b}
 .status{min-height:23px;background:#e6e6e6;border-top:1px solid #aaa;display:flex;align-items:center;gap:8px;padding:2px 6px;overflow:hidden;white-space:nowrap}.status span{border-right:1px solid #aaa;padding-right:8px}.status #feedback{flex:1;overflow:hidden;text-overflow:ellipsis}.status .units{font-weight:600}
 details.results{flex:none;margin:0 2px;background:#f0f0f0;border:1px solid #aaa}details.results>summary{padding:4px;cursor:pointer;background:#ddd}.dock{display:grid;grid-template-columns:265px minmax(0,1fr);max-height:200px;overflow:auto}.panel{padding:8px}.keyval{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #d4d4d4;padding:3px 0}.keyval b{font-weight:500;text-align:right}.extras{font-size:11px;color:#555}.tablescroll,.editScroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}th,td{padding:4px 6px;border:1px solid #ccc}th,td:first-child{background:#ececec}th:first-child,td:first-child{text-align:left}tbody tr{cursor:pointer}tbody tr.selected,tbody tr:hover{background:#dbe9f7}
@@ -13,7 +15,7 @@ dialog{color:var(--text);background:#eee;border:1px solid #757575;width:min(94vw
 <nav class="menu" aria-label="Ana menü">
 <details><summary>Dosya</summary><div><button data-command="new">Boş model (kütüphaneyi koru)</button><button data-command="open">Model JSON aç…</button><button data-command="save">Model JSON indir</button><button data-command="csv">Seçili sonuçları CSV indir</button><button data-command="sample">Örnek modele dön</button></div></details>
 <details><summary>Tanımla</summary><div><button data-grid="materials">Malzemeler…</button><button data-grid="sections">Kesitler…</button><button data-grid="cases">Yük durumları…</button><button data-grid="combos">Birleşim katsayıları…</button></div></details>
-<details><summary>Ata</summary><div><button data-grid="nodes">Düğümler ve mesnetler…</button><button data-grid="members">Elemanlar / kesit ataması…</button><button data-grid="nodal">Düğüm yükleri…</button><button data-grid="element">Çubuk yayılı ve tekil yükler…</button></div></details>
+<details><summary>Ata</summary><div><button data-grid="nodes">Düğümler ve mesnetler…</button><button data-grid="members">Elemanlar / kesit ataması…</button><button data-grid="nodal">Düğüm yükleri…</button><span class="menuCaption">Çubuk yükleri</span><button data-frame-load="uniform">Düzgün yayılı…</button><button data-frame-load="point">Tekil (çubuk içi)…</button></div></details>
 <details><summary>Analiz</summary><div><button data-command="run">Doğrusal statik çöz</button></div></details>
 <details><summary>Görüntüle</summary><div><button data-command="plot">Deforme şekil</button><button data-command="force">3B kesit tesirleri</button><button data-command="reset">Görünümü sıfırla</button></div></details>
 
@@ -23,7 +25,7 @@ dialog{color:var(--text);background:#eee;border:1px solid #757575;width:min(94vw
 
 <div class="layout"><section class="viewport" aria-label="3B model görünümü">
 <div class="tool" role="toolbar" aria-label="Görünüm ve analiz">
-<button id="selectTool" aria-pressed="true" title="Seç">↖ Seç</button><button id="deleteTool" title="Seçili elemanı sil (Delete)" disabled>× Sil</button><button id="undoTool" title="Son silme veya mesnet atamasını geri al (Ctrl+Z)" disabled>↶ Geri al</button><button id="supportTool" title="Seçili düğümlere mesnet ata" disabled>Mesnet ata…</button><span id="nodeCount" aria-live="polite">0 düğüm</span><button id="drawTool" aria-pressed="false" title="İki noktayla çubuk çiz">╱ Çubuk çiz</button><span class="sep"></span>
+<button id="selectTool" aria-pressed="true" title="Seç">↖ Seç</button><button id="deleteTool" title="Seçili elemanı sil (Delete)" disabled>× Sil</button><button id="undoTool" title="Son silme veya mesnet atamasını geri al (Ctrl+Z)" disabled>↶ Geri al</button><button id="supportTool" title="Seçili düğümlere mesnet ata" disabled>Mesnet ata…</button><span id="nodeCount" aria-live="polite">0 düğüm</span><span id="frameCount" aria-live="polite">0 çubuk</span><button id="drawTool" aria-pressed="false" title="İki noktayla çubuk çiz">╱ Çubuk çiz</button><span class="sep"></span>
 <button id="run" title="Doğrusal statik çöz">▶ Çöz</button><span class="sep"></span>
 <button class="viewButton" id="reset" title="İzometrik görünüm ve tüm modeli göster">3B</button><button class="viewButton" id="plan" title="XY üst görünüş">XY</button><button class="viewButton" id="front" title="XZ ön görünüş">XZ</button><button class="viewButton" id="zoomIn" title="Yakınlaş">＋</button><button class="viewButton" id="zoomOut" title="Uzaklaş">−</button><span class="sep"></span>
 <label>Yük <select id="case"></select></label><label>Göster <select id="display"><option value="model">Model</option><option value="deform">Deforme şekil</option><option value="force">Kesit tesirleri</option></select></label>
@@ -38,6 +40,19 @@ dialog{color:var(--text);background:#eee;border:1px solid #757575;width:min(94vw
 <div class="panel"><label>Düğüm / eleman <select id="entity"></select></label><div id="details"></div><p class="extras"><span id="shapeSummary"></span> · Kritik: <span id="critical"></span> · Denge: <span id="bal"></span></p><div hidden><input type="number" id="G" value="1"><input type="number" id="Q" value="1"><input type="number" id="HX" value="1"></div></div>
 <div class="tablescroll"><table><thead><tr><th>Düğüm</th><th>Ux mm</th><th>Uy mm</th><th>Uz mm</th><th>|U| mm</th><th>Rx kN</th><th>Ry kN</th><th>Rz kN</th></tr></thead><tbody id="rows"></tbody></table></div>
 </div></details></div>
+<dialog id="frameLoad" class="loadBox" aria-labelledby="frameLoadTitle">
+<div class="panel"><h2 id="frameLoadTitle">Çubuk yükü ata</h2><p id="frameLoadScope"></p>
+<fieldset><legend>Yük tanımı</legend>
+<label>Yük paterni <select id="frameLoadCase"></select></label>
+<label>İşlem <select id="frameLoadAction"><option value="replace">Değiştir (seçili çubuk / patern / tür)</option><option value="add">Mevcuda ekle</option><option value="remove">Bu türü kaldır</option></select></label>
+</fieldset>
+<fieldset id="frameLoadValues"><legend>Kuvvet</legend>
+<label>Yön <select id="frameLoadDirection"><option value="gravity">Yerçekimi (pozitif = global −Z)</option><option value="gx">Global X</option><option value="gy">Global Y</option><option value="gz">Global Z</option><option value="lx">Yerel x (I → J)</option><option value="ly">Yerel y</option><option value="lz">Yerel z</option></select></label>
+<label>Büyüklük <div><input id="frameLoadValue" type="number" step="any" value="0"> <b id="frameLoadUnit"></b></div></label>
+<label id="frameLoadPosition">I ucundan x/L (0 &lt; x/L &lt; 1) <input id="frameLoadAt" type="number" step="any" value="0.5" min="0" max="1"></label>
+</fieldset>
+<p id="frameLoadBasis"></p><p id="frameLoadExisting"></p><p id="frameLoadWarning" role="alert"></p>
+</div><div class="editActions"><button id="frameLoadCancel">Vazgeç</button><button id="frameLoadApply">Uygula</button></div></dialog>
 <dialog id="supportEditor" class="supportBox" aria-labelledby="supportTitle"><div class="panel"><h2 id="supportTitle">Mesnet ata</h2><p id="supportInfo"></p><div id="supportDofs" class="supportDofs"></div><p id="supportWarn" role="alert"></p></div><div class="editActions"><button id="supportFixed">Ankastre (6 serbestlik kısıtlı)</button><button id="supportFree">Serbest (kısıt yok)</button><button id="supportCancel">Vazgeç</button><button id="supportApply">Uygula</button></div></dialog>
 <dialog id="solveError" aria-labelledby="solveErrorTitle"><div class="panel"><h2 id="solveErrorTitle">Analiz tamamlanamadı</h2><p id="solveErrorText" style="white-space:pre-wrap;user-select:text"></p></div><div class="editActions"><button id="closeSolveError">Kapat</button></div></dialog>
 <div class="status"><button id="errorButton" hidden>Hata ayrıntısı…</button><span id="modelState"></span><span id="peak" title="Gerçek en büyük deplasman"></span><span id="feedback" aria-live="polite"></span><span id="mode"></span><span class="units">kN, m</span></div>
@@ -89,7 +104,7 @@ function draw(){
  for(const [x,y,z,label,col] of axes){const end=project([x,y,z]);stroke(project([0,0,0]),end,col,2);ctx.fillStyle=col;ctx.font='11px system-ui';ctx.fillText(label,end[0]+4,end[1]-4)}
  const nodes=Object.fromEntries(solved.model.nodes.map(n=>[n.id,n]));
  for(const m of solved.model.members){
-  const a=nodes[m.i].xyz,b=nodes[m.j].xyz,pa=project(a),pb=project(b), active=selected==='m'+m.id;
+  const a=nodes[m.i].xyz,b=nodes[m.j].xyz,pa=project(a),pb=project(b), active=frameSelection.has(m.id)||selected==='m'+m.id;
   stroke(pa,pb,active?'#cc6600':'#242d36',active?3:1.8,mode==='deform'?[4,3]:[]);
   drawnLines.push({id:m.id,a:pa,b:pb});
   if(!scale) continue;
@@ -142,11 +157,13 @@ function update(){
  draw();
 }
 function select(x){
- nodeSelection.clear();
+ nodeSelection.clear();frameSelection.clear();
+ if(x&&x[0]==='m')frameSelection.add(+x.slice(1));
  if(x&&x[0]==='n')nodeSelection.add(+x.slice(1));
  selected=x;$('entity').value=x;update()
 }
 function nodeSelect(ids,mode){
+ frameSelection.clear();
  if(mode==='replace')nodeSelection.clear();
  for(const id of ids){
   if(mode==='toggle'&&nodeSelection.has(id))nodeSelection.delete(id);
@@ -171,9 +188,11 @@ view.addEventListener('pointerup',e=>{if(drawMode){place(targetAt(e));return}con
  const box=view.getBoundingClientRect(),p=[e.clientX-box.left,e.clientY-box.top];
  const nd=drawnNodes.map(x=>[Math.hypot(...sub(p,x.p)),x.id]).sort((a,b)=>a[0]-b[0])[0];
  if(nd?.[0]<11){nodeSelect([nd[1]],e.ctrlKey||e.metaKey?'toggle':e.shiftKey?'add':'replace');return}
- if(e.ctrlKey||e.metaKey||e.shiftKey)return;
  const ln=drawnLines.map(x=>[distance(p,x.a,x.b),x.id]).sort((a,b)=>a[0]-b[0])[0];
- if(ln?.[0]<12)select('m'+ln[1]);else nodeSelect([],'replace');
+ if(ln?.[0]<12){
+  frameSelect([ln[1]],e.ctrlKey||e.metaKey?'toggle':e.shiftKey?'add':'replace');return;
+ }
+ if(!(e.ctrlKey||e.metaKey||e.shiftKey))nodeSelect([],'replace');
 });
 view.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.42,Math.min(3,zoom*Math.exp(-e.deltaY*.0015)));draw()},{passive:false});
 view.addEventListener('keydown',e=>{const k=e.key;if(drawMode)return;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','-','='].includes(k))return;e.preventDefault();if(k==='ArrowLeft')yaw-=.13;if(k==='ArrowRight')yaw+=.13;if(k==='ArrowUp')pitch=Math.min(1.35,pitch+.13);if(k==='ArrowDown')pitch=Math.max(-1.35,pitch-.13);if(k==='+'||k==='=')zoom=Math.min(3,zoom*1.15);if(k==='-')zoom=Math.max(.42,zoom/1.15);draw()});
@@ -266,9 +285,9 @@ async function readModel(file){
  if(!real||!file)return;
  if(file.size>512000)throw Error('Model dosyası 512 kB sınırını aşıyor.');
  const m=JSON.parse(await file.text());
- if(m?.version!==1||!Array.isArray(m.nodes)||!Array.isArray(m.members)||!m.materials||!m.sections||!m.cases)throw Error('Sürüm 1 Çerçeve Lab JSON dosyası gerekli.');
+ if(![1,2].includes(m?.version)||!Array.isArray(m.nodes)||!Array.isArray(m.members)||!m.materials||!m.sections||!m.cases)throw Error('Sürüm 1 veya 2 OpenSees Analysis Tool JSON modeli gerekli.');
  await solveCandidate(m,{});
- nodeSelection.clear();selected='n'+solved.model.nodes[0].id;clearHistory();clearSolveError();fileTitle=file.name;initOptions();state();update();
+ nodeSelection.clear();frameSelection.clear();selected='n'+solved.model.nodes[0].id;clearHistory();clearSolveError();fileTitle=file.name;initOptions();state();update();
 }
 async function solveCandidate(candidate,factors){
  const r=await fetch('/api/solve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:candidate,factors})});
@@ -307,7 +326,7 @@ function paintDiagrams(row,nodes){
   if(!good.length)continue;
   if(good.length>0)diagramAudit.push({id:m.id,dir,values:good.map(q=>q.v),firstOffset:mul(dir,good[0].v*gain),start:project(a),end:project(b)});
   if(!gain)continue;
-  const active=selected==='m'+m.id;
+  const active=frameSelection.has(m.id)||selected==='m'+m.id;
   const hints=[good[0],good.at(-1)];
   const abspeak=good.reduce((p,q)=>Math.abs(p.v)>Math.abs(q.v)?p:q);
   if(abspeak.x!==hints[0].x&&abspeak.x!==hints[1].x)hints.push(abspeak);
@@ -348,7 +367,7 @@ function blankDraft(){
  clearHistory();clearSolveError();
  const keep=structuredClone(draft);
  draft={version:1,nodes:[],members:[],materials:keep.materials,sections:keep.sections,cases:{G:{}},combos:{},memberloads:{}};
- selected='';nodeSelection.clear();dirty=true;fileTitle='Yeni model';state();updateDraft();setTool(true);
+ selected='';nodeSelection.clear();frameSelection.clear();dirty=true;fileTitle='Yeni model';state();updateDraft();setTool(true);
 }
 function targetAt(ev){
  const rect=view.getBoundingClientRect(), p=[ev.clientX-rect.left,ev.clientY-rect.top], level=planeLevel(), axis=$('plane').value==='XY'?2:1;
@@ -374,7 +393,7 @@ function place(point){
  const node=q=>{if(q.id)return q.id;const id=next(d.nodes);d.nodes.push({id,xyz:q.xyz.slice(),fixity:Array(6).fill(false)});return id;};
  const i=node(first),j=node(point),id=next(d.members);
  d.members.push({id,i,j,kind:'Çubuk',material:$('drawMat').value,section:$('drawSec').value});
- clearHistory();clearSolveError();draft=d;selected='m'+id;nodeSelection.clear();dirty=true;first=null;ghost=null;state();updateDraft();msg('Çubuk '+id+' eklendi. Sıradaki çubuk için ilk noktayı seçin.');
+ clearHistory();clearSolveError();draft=d;selected='m'+id;nodeSelection.clear();frameSelection=new Set([id]);dirty=true;first=null;ghost=null;state();updateDraft();msg('Çubuk '+id+' eklendi. Sıradaki çubuk için ilk noktayı seçin.');
 }
 function paintDraft(){
  const nodes=new Map(draft.nodes.map(n=>[n.id,n]));
@@ -385,7 +404,7 @@ function paintDraft(){
   stroke(project(atPlane(-limit,q)),project(atPlane(limit,q)),i===0?'#aab4c1':'#e5e8ed',1);}}
  const axis=$('plane').value==='XY'?2:1,level=planeLevel();
  for(const m of draft.members){const a=nodes.get(m.i),b=nodes.get(m.j);if(!a||!b)continue;
-  const p=project(a.xyz),q=project(b.xyz),active=selected==='m'+m.id, on=!drawMode||[a,b].every(n=>Math.abs(n.xyz[axis]-level)<1e-8);
+  const p=project(a.xyz),q=project(b.xyz),active=frameSelection.has(m.id)||selected==='m'+m.id, on=!drawMode||[a,b].every(n=>Math.abs(n.xyz[axis]-level)<1e-8);
   stroke(p,q,active?'#ad5500':on?'#243340':'#bfc5cc',active?3:1.65);drawnLines.push({id:m.id,a:p,b:q});}
  for(const n of draft.nodes){const p=project(n.xyz),active=nodeSelection.has(n.id)||selected==='n'+n.id;
   ctx.fillStyle=active?'#ad5500':drawMode&&Math.abs(n.xyz[axis]-level)>1e-8?'#bec6ce':'#37506b';
@@ -412,7 +431,7 @@ document.querySelectorAll('[data-command]').forEach(b=>b.onclick=async()=>{b.clo
  case 'reset':if(!drawMode)$('reset').click();break;
  case 'plot':setDisplay('deform');$('view').focus();break;
  case 'force':setDisplay('force');$('view').focus();break;
- case 'sample':if(real){await solveCandidate(structuredClone(initial.source),{});clearHistory();clearSolveError();fileTitle='Örnek model';state();}break;
+ case 'sample':if(real){await solveCandidate(structuredClone(initial.source),{});clearHistory();clearSolveError();nodeSelection.clear();frameSelection.clear();selected='n'+solved.model.nodes[0].id;fileTitle='Örnek model';initOptions();state();update();}break;
  }}catch(e){$('feedback').textContent=e.message}});
 $('file').onchange=async()=>{try{await readModel($('file').files[0]);$('feedback').textContent='Model açıldı ve çözüldü.'}catch(e){$('feedback').textContent=e.message}finally{$('file').value=''}};
 $('diagramMode').onchange=$('ampl').oninput=draw;
@@ -431,7 +450,7 @@ document.addEventListener('keydown',e=>{
  }
 });
 
-let deleted=[],nodeSelection=new Set(),supportTargets=[];
+let deleted=[],nodeSelection=new Set(),frameSelection=new Set(),supportTargets=[],frameLoadTargets=[],frameLoadKind='uniform';
 function boxOf(x,y,xx,yy){return {x:Math.min(x,xx),y:Math.min(y,yy),w:Math.abs(xx-x),h:Math.abs(yy-y)}}
 function showMarquee(x,y,xx,yy){
  const r=view.getBoundingClientRect(),a=boxOf(x-r.left,y-r.top,xx-r.left,yy-r.top), q=$('marquee');
@@ -442,7 +461,7 @@ function actualNodes(){
  return [...nodeSelection].filter(id=>ids.has(id));
 }
 function memo(type){
- deleted.push({draft:structuredClone(draft),selected,nodes:[...nodeSelection],type});
+ deleted.push({draft:structuredClone(draft),selected,nodes:[...nodeSelection],frames:[...frameSelection],type});
  if(deleted.length>20)deleted.shift();
 }
 function openSupports(){
@@ -472,13 +491,13 @@ function assignSupports(){
  draft=d;dirty=true;$('supportEditor').close();clearSolveError();state();updateDraft();msg(ids.size+' düğüme mesnet atandı. Ctrl+Z ile geri alabilirsiniz.');
 }
 function buttons(){
- const ids=actualNodes();$('nodeCount').textContent=ids.length+' düğüm';
+ const ids=actualNodes(),bars=actualFrames();$('nodeCount').textContent=ids.length+' düğüm';$('frameCount').textContent=bars.length+' çubuk';
  $('supportTool').disabled=drawMode||!real||!ids.length;
- $('deleteTool').disabled=ids.length>1||drawMode||!real||!selected||!((selected[0]==='m'&&draft.members.some(m=>m.id===+selected.slice(1)))||(selected[0]==='n'&&draft.nodes.some(n=>n.id===+selected.slice(1))));
+ $('deleteTool').disabled=ids.length>1||bars.length>1||drawMode||!real||!selected||!((selected[0]==='m'&&draft.members.some(m=>m.id===+selected.slice(1)))||(selected[0]==='n'&&draft.nodes.some(n=>n.id===+selected.slice(1))));
  $('undoTool').disabled=!real||!deleted.length;
 }
 function clearHistory(){deleted=[];buttons();}
-function keyboardLocked(e){return $('ed').open||$('solveError').open||$('supportEditor').open||(e.target instanceof Element&&!!e.target.closest('input,select,textarea,[contenteditable="true"]'));}
+function keyboardLocked(e){return $('ed').open||$('solveError').open||$('supportEditor').open||$('frameLoad').open||(e.target instanceof Element&&!!e.target.closest('input,select,textarea,[contenteditable="true"]'));}
 function removeSelection(){
  if($('deleteTool').disabled)return;
  const id=+selected.slice(1), d=structuredClone(draft), nodes=new Set(),isMember=selected[0]==='m';
@@ -494,12 +513,12 @@ function removeSelection(){
  d.nodes=d.nodes.filter(n=>!nodes.has(n.id));
  for(const loads of Object.values(d.cases))for(const n of nodes)delete loads[n];
  memo('silme');
- draft=d;selected='';nodeSelection.clear();dirty=true;first=null;ghost=null;clearSolveError();state();updateDraft();
+ draft=d;selected='';nodeSelection.clear();frameSelection.clear();dirty=true;first=null;ghost=null;clearSolveError();state();updateDraft();
  msg((isMember?'Çubuk '+id:'Düğüm '+id)+' silindi.'+(isMember&&nodes.size?' Boşta kalan '+nodes.size+' uç düğüm ve atamaları kaldırıldı.':'')+' Geri al: Ctrl+Z.');
 }
 function undoDelete(){
  if(!deleted.length||!real)return;
- const prev=deleted.pop();draft=prev.draft;selected=prev.selected;nodeSelection=new Set(prev.nodes);dirty=true;first=null;ghost=null;clearSolveError();state();updateDraft();msg((prev.type==='mesnet'?'Mesnet ataması':'Silme')+' geri alındı. Sonuçlar için yeniden çözün.');
+ const prev=deleted.pop();draft=prev.draft;selected=prev.selected;nodeSelection=new Set(prev.nodes);frameSelection=new Set(prev.frames);dirty=true;first=null;ghost=null;clearSolveError();state();updateDraft();msg((prev.type==='mesnet'?'Mesnet ataması':prev.type==='yük'?'Yük ataması':'Silme')+' geri alındı. Sonuçlar için yeniden çözün.');
 }
 function clearSolveError(){$('errorButton').hidden=true;$('solveErrorText').textContent='';}
 function showSolveError(error){
@@ -521,6 +540,69 @@ $('supportTool').onclick=openSupports;$('supportApply').onclick=assignSupports;$
 $('supportFixed').onclick=()=>configSupport(true);$('supportFree').onclick=()=>configSupport(false);
 $('deleteTool').onclick=removeSelection;$('undoTool').onclick=undoDelete;
 $('errorButton').onclick=()=>$('solveError').showModal();$('closeSolveError').onclick=()=>$('solveError').close();
+
+
+function actualFrames(){const ids=new Set(draft.members.map(m=>m.id));return [...frameSelection].filter(id=>ids.has(id));}
+function frameSelect(ids,mode){
+ nodeSelection.clear();if(mode==='replace')frameSelection.clear();
+ for(const id of ids){if(mode==='toggle'&&frameSelection.has(id))frameSelection.delete(id);else frameSelection.add(id);}
+ const last=[...frameSelection].at(-1);selected=last===undefined?'':'m'+last;
+ $('entity').value=selected;update();
+}
+function openFrameLoad(type){
+ const ids=actualFrames();
+ if(drawMode||!real||!ids.length){msg('Yük atamak için önce Seç modunda çubuk seçin. Ctrl/Shift ile çubuk ekleyin.');return}
+ const patterns=Object.keys(draft.cases);
+ if(!patterns.length){msg('Tanımla → Yük durumları üzerinden önce bir yük paterni oluşturun.');return}
+ frameLoadTargets=ids;frameLoadKind=type;
+ $('frameLoadTitle').textContent=type==='uniform'?'Çubuk yükleri: Düzgün yayılı':'Çubuk yükleri: Tekil';
+ $('frameLoadScope').textContent=ids.length+' çubuk seçili · Değiştir/Kaldır yalnız seçilen paterni ve yük türünü etkiler.';
+ const p=$('frameLoadCase');p.replaceChildren(...patterns.map(x=>new Option(x,x)));if(patterns.includes(chosen))p.value=chosen;
+ $('frameLoadAction').value='replace';$('frameLoadDirection').value='gravity';$('frameLoadValue').value='0';
+ $('frameLoadUnit').textContent=type==='uniform'?'kN/m':'kN';
+ $('frameLoadPosition').hidden=type!=='point';$('frameLoadAt').value='0.5';
+ $('frameLoadWarning').textContent='';updateFrameLoad();$('frameLoad').showModal();
+}
+function updateFrameLoad(){
+ const remove=$('frameLoadAction').value==='remove',dir=$('frameLoadDirection').value;
+ $('frameLoadValues').disabled=remove;
+ const msg1=remove?'Seçilen çubuklarda bu patern ve türdeki tüm atamalar kaldırılır.':
+  frameLoadKind==='uniform'?'Tam çubuk boyunca, gerçek eğik uzunluk başına (izdüşüm değil).':'I ucundan x/L; çubuk uçları için düğüm yükü kullanın.';
+ const msg2=remove?'':dir==='gravity'?' Pozitif büyüklük aşağı (global −Z); negatif değer için global Z yönünü kullanın.':
+  dir[0]==='l'?' İşaret seçilen yerel eksene göredir.':' İşaret seçilen global eksene göredir.';
+ $('frameLoadBasis').textContent=msg1+msg2;
+ const selectedRows=(draft.memberloads?.[$('frameLoadCase').value]||[]).filter(r=>r.type===frameLoadKind&&frameLoadTargets.includes(r.id));
+ $('frameLoadExisting').textContent='Bu kapsamda mevcut atama: '+selectedRows.length;
+}
+function applyFrameLoad(){
+ try{
+  const d=structuredClone(draft),kind=frameLoadKind,ids=new Set(frameLoadTargets),lc=$('frameLoadCase').value,action=$('frameLoadAction').value;
+  if(!Object.hasOwn(d.cases,lc)||!['add','replace','remove'].includes(action)||!ids.size)throw Error('Geçersiz patern veya kapsam.');
+  if([...ids].some(id=>!d.members.some(m=>m.id===id)))throw Error('Seçili çubuk artık modelde değil.');
+  d.memberloads??={};const old=d.memberloads[lc]||[];
+  const matches=x=>ids.has(x.id)&&x.type===kind;
+  let rows=action==='add'?old.slice():old.filter(x=>!matches(x));
+  if(action!=='remove'){
+   const dir=$('frameLoadDirection').value,input=$('frameLoadValue'),sign=number(input.value);
+   if(!['gravity','gx','gy','gz','lx','ly','lz'].includes(dir))throw Error('Geçersiz yük yönü.');
+   if(sign===0||Math.abs(sign)>1e12)throw Error('Sıfırdan farklı, sonlu bir yük büyüklüğü girin.');
+   if(dir==='gravity'&&sign<=0)throw Error('Yerçekimi büyüklüğü pozitif olmalı; yukarı için global Z seçin.');
+   const point=$('frameLoadAt'),at=kind==='point'?number(point.value):null;
+   if(kind==='point'&&!(at>0&&at<1))throw Error('x/L, 0 ile 1 arasında olmalı; uçta düğüm yükü kullanın.');
+   const v=[0,0,0],axis=dir==='gravity'?2:'xyz'.indexOf(dir[1]);v[axis]=dir==='gravity'?-sign:sign;
+   const global=dir==='gravity'||dir[0]==='g';
+   if(global)d.version=2;
+   for(const id of ids)rows.push({id,type:kind,v:v.slice(),...(global?{basis:'global'}:{}),...(kind==='point'?{at}:{})});
+  }
+  if(rows.length>1500)throw Error('Yük satırı sınırı aşıldı.');
+  if(action==='remove'&&!old.some(matches)){msg('Seçilen patern/türde kaldırılacak atama yok.');$('frameLoad').close();return}
+  d.memberloads[lc]=rows;memo('yük');draft=d;dirty=true;clearSolveError();$('frameLoad').close();state();updateDraft();
+  msg(ids.size+' çubuk · '+lc+' · '+(action==='remove'?'atamalar kaldırıldı':'yük atandı')+'. Ctrl+Z geri alır.');
+ }catch(e){$('frameLoadWarning').textContent=e.message}
+}
+document.querySelectorAll('[data-frame-load]').forEach(b=>{b.disabled=!real;b.onclick=()=>{b.closest('details').open=false;openFrameLoad(b.dataset.frameLoad)}});
+$('frameLoadCase').onchange=$('frameLoadAction').onchange=$('frameLoadDirection').onchange=updateFrameLoad;
+$('frameLoadApply').onclick=applyFrameLoad;$('frameLoadCancel').onclick=()=>$('frameLoad').close();
 
 initOptions();new ResizeObserver(draw).observe(view);state();update();
 </script></body></html>
