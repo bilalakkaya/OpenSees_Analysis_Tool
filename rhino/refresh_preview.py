@@ -1,12 +1,15 @@
+#! python 3
 """Rhino Python 3 command: explicit refresh of tagged linear members."""
 import json
 import os
+import sys
 import subprocess
 import tempfile
 import System.Drawing
 import Rhino
 import rhinoscriptsyntax as rs
 import scriptcontext as sc
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bridge import preview_lines, update_members, signature
 
 KEY='OpenSeesAnalysisToolPreview'
@@ -24,6 +27,7 @@ def get_endpoints(ids, metres):
 
 class ResultPreview(Rhino.Display.DisplayConduit):
     def __init__(self, ids, metres, expected, template, displaced, diagrams):
+        super().__init__()
         self.ids,self.metres,self.expected,self.template=ids,metres,expected,template
         self.lines=[Rhino.Geometry.Line(*[Rhino.Geometry.Point3d(*(x/metres for x in p)) for p in line]) for line in displaced]
         self.diagrams=[Rhino.Geometry.Polyline([Rhino.Geometry.Point3d(*(x/metres for x in p)) for p in line]) for line in diagrams]

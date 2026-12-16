@@ -37,3 +37,5 @@ shells, assign loads, and solve:
 Only explicitly identified coincident nodes are shared. This command does not
 infer connections or imprint frame-shell intersections. Check the support
 layout before solving.
+
+Verified in Rhino 9 with a 4 m by 2.5 m rectangular solid, 100 mm thickness, 0.5 m maximum spacing (40 quads), and a tagged 3 m frame. The display conduit was enabled and redrawn; changing the tagged line invalidated the previous result.

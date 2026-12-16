@@ -1,19 +1,18 @@
+#! python 3
 """Rhino Python 3 command: extract a rectangular solid's opposing faces."""
 import itertools
 import json
 import os
+import sys
 import Rhino
 import rhinoscriptsyntax as rs
 import scriptcontext as sc
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bridge import wall_mesh, cross, sub
 
-def main():
-    obj=rs.GetObject("Select one rectangular, solid wall",rs.filter.polysurface)
-    if not obj: return
-    brep=rs.coercebrep(obj)
+def walls_from_brep(brep, metres):
     if not brep or not brep.IsSolid or brep.Faces.Count!=6:
         raise ValueError("Expected a closed six-face rectangular solid")
-    metres=Rhino.RhinoMath.UnitScale(sc.doc.ModelUnitSystem,Rhino.UnitSystem.Meters)
     corners=[]
     for face in brep.Faces:
         good,poly=face.OuterLoop.To3dCurve().TryGetPolyline()
@@ -30,7 +29,14 @@ def main():
     candidates.sort(key=lambda c:c[0])
     if len(candidates)!=3 or abs(candidates[1][0]-candidates[0][0])<1e-7:
         raise ValueError("Cannot identify an unambiguous constant-thickness wall")
-    _h,a,b,n=candidates[0]
+    return candidates[0]
+
+def main():
+    obj=rs.GetObject("Select one rectangular, solid wall",rs.filter.polysurface)
+    if not obj: return
+    brep=rs.coercebrep(obj)
+    metres=Rhino.RhinoMath.UnitScale(sc.doc.ModelUnitSystem,Rhino.UnitSystem.Meters)
+    _h,a,b,n=walls_from_brep(brep,metres)
     flip=rs.GetString("Shell normal relative to first face order","As found",["As found","Flip"])
     if flip is None: return
     if flip=="Flip": n=tuple(-u for u in n)

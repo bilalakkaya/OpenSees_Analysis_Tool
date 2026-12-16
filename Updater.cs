@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -52,7 +52,7 @@ internal sealed class ReleaseVersion : IComparable<ReleaseVersion>
 
 internal static class SafeUpdater
 {
- public const string CurrentVersion="0.5.4";
+ public const string CurrentVersion="0.5.5";
  public const string ReleasesPage="https://github.com/bilalakkaya/OpenSees_Analysis_Tool/releases";
  const string Api="https://api.github.com/repos/bilalakkaya/OpenSees_Analysis_Tool/releases";
  const long MaxZip=32L*1024*1024, MaxExpanded=72L*1024*1024;
