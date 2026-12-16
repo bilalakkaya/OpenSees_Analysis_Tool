@@ -21,7 +21,7 @@ sealed class Desk : Form {
 
  Desk(bool pilot) {
   test=pilot;log=Path.Combine(root,"DESKTOP-SMOKE.txt");
-  Text="OpenSees Analysis Tool | v0.5.1";
+  Text="OpenSees Analysis Tool | v0.5.2";
   MinimumSize=new Size(870,590);
   Size=new Size(1260,840); StartPosition=FormStartPosition.CenterScreen;
   if(test) { ShowInTaskbar=false; Opacity=0; }

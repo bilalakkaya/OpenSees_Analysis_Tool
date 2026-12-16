@@ -1,4 +1,4 @@
-﻿# OpenSees Analysis Tool v0.5.1 (Windows x64)
+﻿# OpenSees Analysis Tool v0.5.2 (Windows x64)
 
 ZIP'in tamamını bir klasöre çıkarın; CerceveLab.exe'yi çift tıklayın.
 Bu paket Windows x64 ve mevcut Microsoft Edge WebView2 Runtime gerektirir.
@@ -16,8 +16,8 @@ açılışlarda doğrulanan önbellek kullanılır; OpenSees için internet gere
 CerceveLab.exe --batch model.json sonuc.json
 
 Kaynak: https://github.com/bilalakkaya/OpenSees_Analysis_Tool
-Sürüm kaynağı: 25da3e5 (masaüstü ve analiz), bu arşivdeki DesktopLauncher.cs
-ve app/bootstrap.py (taşınabilir paketleme uyarlaması).
+Paketleme uyarlaması bu arşivdeki DesktopLauncher.cs
+ve app/bootstrap.py dosyalarında yer alır.
 Doğrusal elastik çubuk analiz prototipi; nihai tasarım veya tasarım onayı değildir.
 
 Bu ZIP, OpenSees/OpenSeesPy wheel dosyalarını veya motor ikililerini içermez.
@@ -29,3 +29,8 @@ https://opensees.berkeley.edu/OpenSees/developer/copyright.php
 https://pypi.org/project/openseespy/3.7.1.2/
 https://pypi.org/project/openseespywin/3.7.1.2/
 Uygulamanın MIT lisansı OpenSees'ın yeniden dağıtım koşullarını değiştirmez.
+
+v0.5.2: Esc ile çizimden Seç moduna dönün. Ctrl/Shift ile düğümlere
+tıklayın ya da Shift ile kutu çizin. Mesnet ata… menüsünden Ankastre,
+Serbest veya ayrı ayrı altı serbestlik seçin. X, Y, Z değişmez.
+Uygula ve Çöz'e basın. Ctrl+Z son toplu mesnet atamasını geri alır.
