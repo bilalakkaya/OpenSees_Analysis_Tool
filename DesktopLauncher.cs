@@ -21,7 +21,7 @@ sealed class Desk : Form {
 
  Desk(bool pilot) {
   test=pilot;log=Path.Combine(root,"DESKTOP-SMOKE.txt");
-  Text="OpenSees Analysis Tool | v0.5.4";
+  Text="OpenSees Analysis Tool | v"+SafeUpdater.CurrentVersion;
   MinimumSize=new Size(870,590);
   Size=new Size(1260,840); StartPosition=FormStartPosition.CenterScreen;
   if(test) { ShowInTaskbar=false; Opacity=0; }
@@ -31,6 +31,87 @@ sealed class Desk : Form {
   Shown+=async (s,e)=>await StartAsync();
   FormClosed+=(s,e)=>StopEngine();
  }
+
+ bool updateBusy;
+ int qaUpdateRequests;
+ async Task CheckUpdatesAsync(CoreWebView2 core)
+ {
+  if(test){qaUpdateRequests++;return;} // Native test verifies the click, without contacting the network.
+  if(updateBusy)return;
+  updateBusy=true;
+  try{
+   Text="OpenSees Analysis Tool | GitHub sürümleri kontrol ediliyor…";
+   ReleaseCandidate release=await Task.Run(()=>SafeUpdater.Check());
+   if(IsDisposed)return;
+   Text="OpenSees Analysis Tool | v"+SafeUpdater.CurrentVersion;
+   if(release==null){
+    MessageBox.Show(this,"Bu kanalda daha yeni bir Windows sürümü bulunmadı.","Güncellemeler",MessageBoxButtons.OK,MessageBoxIcon.Information);
+    return;
+   }
+   using(var box=new Form()){
+    box.Text="OpenSees Analysis Tool | Güncellemeler";
+    box.StartPosition=FormStartPosition.CenterParent;box.Size=new Size(620,490);
+    box.MinimizeBox=false;box.MaximizeBox=false;
+    var top=new Label{Dock=DockStyle.Top,Height=83,Padding=new Padding(10),Text=
+      "Mevcut sürüm: v"+SafeUpdater.CurrentVersion+"     Yeni sürüm: "+release.Tag+
+      (release.Preview?" (önizleme)":"")+"\n"+
+      (release.SafeAsset?"GitHub SHA-256 doğrulanacaktır. Yeni sürüm ayrı klasöre açılır; uygulama kendiliğinden başlamaz.":
+      "Bu sürüm için doğrulanabilir Windows paketi bulunamadı. Otomatik indirme yapılmayacak.")};
+    var notes=new TextBox{ReadOnly=true,Multiline=true,ScrollBars=ScrollBars.Vertical,Dock=DockStyle.Fill,
+     Text=String.IsNullOrWhiteSpace(release.Notes)?"Sürüm notu yok.":release.Notes};
+    var footer=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=48,Padding=new Padding(7)};
+    var download=new Button{AutoSize=true,Text="Modeli kaydet ve indir…",DialogResult=DialogResult.OK,Enabled=release.SafeAsset};
+    var github=new Button{AutoSize=true,Text="GitHub Releases sayfasını aç"};
+    github.Click+=(s,e)=>OpenReleasePage();
+    var quit=new Button{AutoSize=true,Text="Kapat",DialogResult=DialogResult.Cancel};
+    footer.Controls.Add(download);footer.Controls.Add(github);footer.Controls.Add(quit);box.CancelButton=quit;
+    box.Controls.Add(notes);box.Controls.Add(top);box.Controls.Add(footer);
+    if(box.ShowDialog(this)!=DialogResult.OK||!release.SafeAsset)return;
+   }
+   view.Enabled=false;
+   using(var save=new SaveFileDialog{
+    Title="Güncellemeden önce açık modelin bir kopyasını kaydet",
+    FileName="OpenSees-Analysis-Tool-model-yedek.json",Filter="Model JSON (*.json)|*.json",
+    DefaultExt="json",AddExtension=true,CheckPathExists=true,OverwritePrompt=false})
+   {
+    if(save.ShowDialog(this)!=DialogResult.OK)return;
+    if(!String.Equals(Path.GetExtension(save.FileName),".json",StringComparison.OrdinalIgnoreCase))
+     throw new InvalidDataException("Model yedeği için .json uzantısı gerekli.");
+    string encoded=await core.ExecuteScriptAsync("JSON.stringify(draft,null,2)");
+    string json=new System.Web.Script.Serialization.JavaScriptSerializer{MaxJsonLength=3000000}.Deserialize<string>(encoded);
+    if(String.IsNullOrWhiteSpace(json)||Encoding.UTF8.GetByteCount(json)>2000000)
+     throw new InvalidDataException("Açık modelin yedeği oluşturulamadı.");
+    // Refuse even a confirmed overwrite: the update backup is always a new file.
+    using(var file=new FileStream(save.FileName,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+    using(var writer=new StreamWriter(file,new UTF8Encoding(false)))writer.Write(json);
+   }
+   Text="OpenSees Analysis Tool | Güncelleme indiriliyor ve doğrulanıyor…";
+   string installed=await Task.Run(()=>SafeUpdater.Install(release));
+   if(IsDisposed)return;
+   Text="OpenSees Analysis Tool | v"+SafeUpdater.CurrentVersion;
+   var open=MessageBox.Show(this,"Yeni sürüm ayrı klasörde hazır. Eski sürümünüz ve OpenSees önbelleğiniz korunuyor.\n\nKlasörü şimdi açmak ister misiniz? Yeni sürümü kullanmak için içindeki CerceveLab.exe'yi kendiniz açın.",
+        "Güncelleme hazır",MessageBoxButtons.YesNo,MessageBoxIcon.Information,MessageBoxDefaultButton.Button2);
+   if(open==DialogResult.Yes){
+    try{Process.Start(new ProcessStartInfo(installed){UseShellExecute=true,Verb="open"});}
+    catch{MessageBox.Show(this,"Yeni sürüm klasörü: "+installed,"Güncelleme hazır");}
+   }
+  }catch(Exception e){
+   if(!IsDisposed){
+    string why=e is WebException?"GitHub bağlantısı tamamlanamadı.":e is InvalidDataException||e is IOException?e.Message:"Güncelleme tamamlanamadı.";
+    var open=MessageBox.Show(this,why+"\n\nMevcut uygulama değiştirilmedi. Resmî GitHub Releases sayfasını açmak ister misiniz?",
+      "Güncelleme tamamlanamadı",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2);
+    if(open==DialogResult.Yes)OpenReleasePage();
+   }
+  }finally{
+   updateBusy=false;
+   if(!IsDisposed){view.Enabled=true;Text="OpenSees Analysis Tool | v"+SafeUpdater.CurrentVersion;}
+  }
+ }
+ void OpenReleasePage(){
+  try{Process.Start(new ProcessStartInfo(SafeUpdater.ReleasesPage){UseShellExecute=true});}
+  catch{MessageBox.Show(this,SafeUpdater.ReleasesPage,"GitHub Releases");}
+ }
+
  void textAlign() { splash.TextAlign=ContentAlignment.MiddleCenter; }
  void StopEngine() {
   if(engine==null)return;
@@ -132,11 +213,12 @@ sealed class Desk : Form {
 
    string themePath=ThemePath();
    await core.AddScriptToExecuteOnDocumentCreatedAsync("window.nativeTheme='"+ReadTheme(themePath)+"';");
-   core.WebMessageReceived+=(s,e)=>{
+   core.WebMessageReceived+=async (s,e)=>{
     if(!String.Equals(e.Source,service,StringComparison.Ordinal))return;
     try{
      string msg=e.TryGetWebMessageAsString();
      if(msg!=null&&msg.StartsWith("theme:",StringComparison.Ordinal))StoreTheme(themePath,msg.Substring(6));
+     if(msg=="updates:check")await CheckUpdatesAsync(core);
     }catch(ArgumentException){}catch(InvalidOperationException){}
    };
 
@@ -222,7 +304,7 @@ sealed class Desk : Form {
   await AssertJs(core,"window.themeFixtureReady===true && diagramAudit.some(a=>a.values.some(x=>x>1)) && diagramAudit.some(a=>a.values.some(x=>x< -1))","nonzero positive and negative diagrams for theme evidence");
   string prior=await core.ExecuteScriptAsync("JSON.stringify(solved.results)");
   foreach(string theme in new[]{"light","black","sepia"}){
-   await ClickElement(core,"'.menu details:last-child summary'");
+   await ClickElement(core,"'.menu details:nth-of-type(5) summary'");
    await ClickElement(core,"'[data-theme-choice="+theme+"]'");
    await AssertJs(core,"document.documentElement.dataset.theme==='"+theme+"' && paint.positive!==paint.negative","trusted native theme menu "+theme);
    if(theme=="black")await AssertJs(core,"getComputedStyle(view).backgroundColor==='rgb(0, 0, 0)' && parseInt(paint.member.slice(1,3),16)>190","true black viewport, bright members");
@@ -396,7 +478,7 @@ sealed class Desk : Form {
   string js=@"(() => {
    const expect=(condition,message)=>{if(!condition)throw Error(message)};
    (async()=>{try{
-    expect(document.querySelectorAll('.menu summary').length===5,'five menus');
+    expect(document.querySelectorAll('.menu summary').length===6,'six menus');
     expect(document.querySelector('#view').width>20,'canvas');
     expect(document.querySelector('#peak').textContent.endsWith(' mm'),'displacements');
     document.querySelector('button[data-grid=nodes]').click();
@@ -446,8 +528,14 @@ sealed class Desk : Form {
     await MultiSupportSmoke(core);
     await LoadDialogsSmoke(core);
     await ThemeSmoke(core);
+
+   await ClickElement(core,"'.menu details:last-child summary'");
+   await ClickElement(core,"'#checkUpdates'");
+   for(int j=0;j<50&&qaUpdateRequests==0;j++)await Task.Delay(40);
+   if(qaUpdateRequests!=1)throw new Exception("Native Help menu did not deliver one explicit update request.");
+
     using(var evidence=File.Create(Path.Combine(root,"VIEWPORT.png")))await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,evidence);
-    File.WriteAllText(log,"PASS: real embedded WebView2 "+wv+"; app window, five menu groups, 3D canvas, node edit, stale indicator and actual re-solve, real custom cantilever JSON import, in-model My +/-30 kNm and Vz +10 kN / local axes, wheel zoom, orbit and collapsed optional details. Trusted viewport mouse clicks, Escape, degenerate/duplicate reject, XY and XZ existing-node snap, assigned material/support/load, drawn model -4.5 mm / +30 kNm. Scene-select/Delete, protects editing, clears orphan loads and stale results, diagnostic dialog on failure, Ctrl+Z restores and exact re-solve. Esc exits idle drawing, additive Ctrl/Shift joints and Shift-drag box, protected UI input, group supports and atomic undo, exact fixed-fixed verification. Multi-frame uniform/point load dialogs, Gravity signs, scoped add/replace/remove/undo and 3D equilibrium verified. Native light/black/sepia menu, true black, persisted sepia, identical result hashes. No external browser tab.\r\n",new UTF8Encoding(false));
+    File.WriteAllText(log,"PASS: real embedded WebView2 "+wv+"; app window, six menu groups, opt-in Help event (no network in test), 3D canvas, node edit, stale indicator and actual re-solve, real custom cantilever JSON import, in-model My +/-30 kNm and Vz +10 kN / local axes, wheel zoom, orbit and collapsed optional details. Trusted viewport mouse clicks, Escape, degenerate/duplicate reject, XY and XZ existing-node snap, assigned material/support/load, drawn model -4.5 mm / +30 kNm. Scene-select/Delete, protects editing, clears orphan loads and stale results, diagnostic dialog on failure, Ctrl+Z restores and exact re-solve. Esc exits idle drawing, additive Ctrl/Shift joints and Shift-drag box, protected UI input, group supports and atomic undo, exact fixed-fixed verification. Multi-frame uniform/point load dialogs, Gravity signs, scoped add/replace/remove/undo and 3D equilibrium verified. Native light/black/sepia menu, true black, persisted sepia, identical result hashes. No external browser tab.\r\n",new UTF8Encoding(false));
     Close();return;
    }
    if(status.Contains("FAIL"))throw new Exception(status);

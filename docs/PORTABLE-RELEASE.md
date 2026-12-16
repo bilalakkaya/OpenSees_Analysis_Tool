@@ -19,7 +19,7 @@ Build inputs (Windows x64):
 Prepare an empty staging directory outside the repository. Extract the
 unmodified CPython embeddable archive into runtime/. Copy app/ with the six
 project files bootstrap.py, engine.py, modelio.py, server.py, batch.py and
-ui.html (no generated files/caches). Copy LICENSE and DesktopLauncher.cs.
+ui.html (no generated files/caches). Copy LICENSE, DesktopLauncher.cs and Updater.cs.
 Copy docs/PORTABLE-BASLAT.txt to the staging directory as BASLAT.txt.
 From the SDK copy these exact files into the staging directory:
 
@@ -30,7 +30,7 @@ From the SDK copy these exact files into the staging directory:
 
 In the staging directory, compile using the Windows x64 .NET Framework compiler:
 
-    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.Web.WebView2.Core.dll /r:Microsoft.Web.WebView2.WinForms.dll /out:CerceveLab.exe DesktopLauncher.cs
+    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll /r:System.IO.Compression.dll /r:Microsoft.Web.WebView2.Core.dll /r:Microsoft.Web.WebView2.WinForms.dll /out:CerceveLab.exe DesktopLauncher.cs Updater.cs
 
 Zip the contents, retaining directory structure. The shipped WebView2 SDK
 assemblies are only loader/interop files; the installed WebView2 Runtime
@@ -45,3 +45,5 @@ OPENSEES_TOOL_DENY_NETWORK=1 to verify offline engine reuse; this flag only
 blocks downloads. The normal runtime cache is under the local Windows profile.
 --ui-self-test may use OPENSEES_TOOL_QA_CACHE to isolate its test files, but
 this does not bypass download consent or SHA-256 verification.
+
+In-app update design, fallback, trust and its offline test: [UPDATER.md](UPDATER.md).

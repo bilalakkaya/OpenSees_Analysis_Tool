@@ -54,6 +54,7 @@ th,td:first-child{background:var(--cell)}tbody tr.selected,tbody tr:hover{backgr
 <details><summary>Analiz</summary><div><button data-command="run">Doğrusal statik çöz</button></div></details>
 <details><summary>Görüntüle</summary><div><button data-command="plot">Deforme şekil</button><button data-command="force">3B kesit tesirleri</button><button data-command="reset">Görünümü sıfırla</button><span class="menuCaption">Tema</span><button class="themeOption" data-theme-choice="light" aria-pressed="false">Açık</button><button class="themeOption" data-theme-choice="black" aria-pressed="false">Siyah</button><button class="themeOption" data-theme-choice="sepia" aria-pressed="false">Sepya</button></div></details>
 
+<details><summary>Yardım</summary><div><button id="checkUpdates">Güncellemeleri kontrol et…</button></div></details>
 </nav>
 <input type="file" id="file" accept=".json,application/json" hidden>
 <dialog id="ed" aria-labelledby="edTitle"><div class="panel"><h2 id="edTitle"></h2><p id="edHint"></p></div><div class="editScroll" id="edTable"></div><div class="editActions"><button id="addRow">Satır ekle</button><button id="discard">Vazgeç</button><button id="apply">Uygula</button><span id="edErr" role="alert"></span></div></dialog>
@@ -661,5 +662,10 @@ if(!firstTheme)try{firstTheme=localStorage.getItem('OpenSeesAnalysisTool.theme')
 chooseTheme(firstTheme,false,false);
 document.querySelectorAll('[data-theme-choice]').forEach(b=>b.onclick=()=>{b.closest('details').open=false;chooseTheme(b.dataset.themeChoice,true);});
 
+$('checkUpdates').disabled=!(window.chrome&&window.chrome.webview);
+$('checkUpdates').onclick=()=>{
+ $('checkUpdates').closest('details').open=false;
+ if(window.chrome&&window.chrome.webview)window.chrome.webview.postMessage('updates:check');
+};
 initOptions();new ResizeObserver(draw).observe(view);state();update();
 </script></body></html>
