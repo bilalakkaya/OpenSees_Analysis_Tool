@@ -17,7 +17,9 @@ Güncel kaynak ve geliştirme geçmişi: [GitHub](https://github.com/bilalakkaya
 
 Yerel önizleme: http://127.0.0.1:8765. Masaüstü derlemesi ve üçüncü taraf koşulları: [Windows notu](docs/BUILD-WINDOWS.md).
 
-3 m sentetik konsolda −10 kN uç kuvveti, −4,5 mm uç deplasmanı ve tabanda yerel My +30 kNm beklenir. Hesap birimleri kN–m; sonuç gösteriminde mm/MPa ayrı etiketlenir. Bu sürüm kabuk/CLT, spektrum, yönetmelik kontrolü ve doğrusal olmayan analiz içermez; nihai tasarım veya tasarım onayı için kullanılmaz.
+3 m sentetik konsolda −10 kN uç kuvveti, −4,5 mm uç deplasmanı ve tabanda yerel My +30 kNm beklenir. Hesap birimleri kN–m; sonuç gösteriminde mm/MPa ayrı etiketlenir. Doğrusal izotropik dört düğümlü kabuk desteği deneysel olarak mevcuttur; CLT ortotropisi, spektrum, yönetmelik kontrolü ve doğrusal olmayan analiz yoktur.
+
+Pilotlar: [Rhino aktarımı ve 3B önizleme](docs/RHINO-BRIDGE.md), [kabuk doğrulaması](docs/SHELL-VERIFICATION.md), [yerleşim taraması](docs/LAYOUT-SCREENING.md).
 
 ## Lisans
 

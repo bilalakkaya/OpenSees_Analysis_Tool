@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict');
+const source=require('node:fs').readFileSync('app/ui.html','utf8').split('<script>')[1].split('</script>')[0];
+new Function(source);
+const math=source.slice(source.indexOf('function rectangularProperties'),source.indexOf('function rectangularForm'));
+const calc=new Function(math+';return rectangularProperties;')();
+const close=(a,b,t=1e-10)=>assert(Math.abs(a-b)<=t*Math.abs(b),[a,b]);
+const q=calc(200,300),rot=calc(300,200);
+close(q.A,.06);close(q.Iy,.00045);close(q.Iz,.0002);close(q.Iy,rot.Iz);close(q.J,rot.J);
+close(calc(1000,1000).J,.140577,1e-5);assert.deepEqual(q.corners,[[-.1,-.15],[.1,-.15],[.1,.15],[-.1,.15]]);
+for(const a of [0,-1,Infinity,NaN])assert.throws(()=>calc(a,200));
+console.log('Rectangle geometry and UI syntax checks passed');

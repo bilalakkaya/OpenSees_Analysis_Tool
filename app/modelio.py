@@ -39,11 +39,11 @@ def vect(x,k):
     return [real(v) for v in x]
 
 def resolve(raw):
-    from engine import basis,cross,unit
-    r=obj(raw,dict,8)
+    from engine import basis,cross,unit,resolve_shells,resolve_loads
+    r=obj(raw,dict,10)
     if r.get('version') not in (1,2): raise ValueError('Desteklenen model şema sürümleri 1 ve 2.')
-    if set(r)-{'version','nodes','members','materials','sections','cases','combos','memberloads'}:
-       raise ValueError('Modelde desteklenmeyen bir alan var. Kabuk bu sürümde desteklenmiyor.')
+    if set(r)-{'version','nodes','members','materials','sections','cases','combos','memberloads','shells','shellloads'}:
+       raise ValueError('Modelde desteklenmeyen bir alan var. ')
     nd={};ms={}; secs={}; mats={}
     for k,v in obj(r['materials'],dict,250).items():
         mats[name(k)]={f:pos(v[f]) for f in ('E','G')}
@@ -74,7 +74,9 @@ def resolve(raw):
         kind=m.get('kind','Çubuk')
         if kind not in ('Kiriş','Kolon','Çubuk'): raise ValueError(f'Eleman {k}: bilinmeyen eleman türü.')
         ms[k]=dict(id=k,i=i,j=j,kind=kind,vecxz=v,section=m['section'],material=m['material'],**mats[m['material']],**secs[m['section']]); used|={i,j}
-    if not ms or not any(n['fixed'] for n in nd.values()) or used!=set(nd): raise ValueError('Bağlantısız düğüm var veya eleman/mesnet eksik.')
+    shells=resolve_shells(r.get('shells',[]),nd,mats,ms,idn,pos,obj)
+    used.update(n for sh in shells.values() for n in sh['nodes'])
+    if not (ms or shells) or not any(n['fixed'] for n in nd.values()) or used!=set(nd): raise ValueError('Bağlantısız düğüm var veya eleman/mesnet eksik.')
     cases={}
     for key,ls in obj(r['cases'],dict,25).items():
         cc={}
@@ -118,4 +120,5 @@ def resolve(raw):
                 row['at']=at
             ll.append(row)
         ml[k]=ll
-    return dict(nodes=list(nd.values()),members=list(ms.values()),E=1,G=1,cases=cases,combos=cmb,memberloads=ml)
+    sl=resolve_loads(r.get('shellloads',{}),cases,shells,idn,obj,vect)
+    return dict(nodes=list(nd.values()),members=list(ms.values()),E=1,G=1,cases=cases,combos=cmb,memberloads=ml,shells=list(shells.values()),shellloads=sl)
